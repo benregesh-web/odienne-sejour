@@ -17,7 +17,7 @@ export default function SearchForm({ type = '', checkIn = '', checkOut = '', gue
   const today = todayISO();
   const [selected, setSelected] = useState(isPropertyType(type) ? type : '');
 
- const showStayFields = selected === '' || !isPropertyType(selected) || CATEGORIES[selected].mode !== 'request';
+  const showStayFields = selected === '' || CATEGORIES[selected].mode !== 'request';
 
   const options: { value: string; label: string; emoji: string }[] = [
     { value: '', label: 'Tout', emoji: '✨' },

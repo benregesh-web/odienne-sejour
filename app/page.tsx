@@ -1,5 +1,8 @@
+import SiteShell from '@/components/SiteShell';
+import AppActions from '@/components/AppActions';
 import PropertyCard from '@/components/PropertyCard';
 import SearchForm from '@/components/SearchForm';
+import { isPropertyType, REQUEST_TYPES } from '@/lib/categories';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { Property } from '@/lib/types';
 
@@ -10,7 +13,6 @@ type SearchParams = {
   guests?: string;
 };
 
-const VALID_TYPES = ['hotel', 'residence', 'restaurant'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 async function getProperties(sp: SearchParams): Promise<Property[]> {
@@ -22,8 +24,15 @@ async function getProperties(sp: SearchParams): Promise<Property[]> {
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 
-  if (sp.type && VALID_TYPES.includes(sp.type)) {
+  if (isPropertyType(sp.type)) {
     query = query.eq('type', sp.type);
+  }
+
+  // Nombre de personnes : on garde les adresses qui peuvent accueillir le groupe
+  // (les pressings, terrains, etc. n'ont pas de capacité : ils restent toujours visibles)
+  const guests = Number.parseInt(sp.guests ?? '', 10);
+  if (Number.isInteger(guests) && guests > 0) {
+    query = query.or(`type.in.(${REQUEST_TYPES.join(',')}),max_guests.gte.${guests}`);
   }
 
   // Dates choisies : on retire les adresses déjà réservées sur cette période.
@@ -59,17 +68,18 @@ export default async function HomePage({
   const hasSearch = Boolean(sp.type || sp.check_in || sp.check_out);
 
   return (
-    <>
+    <SiteShell>
       {/* Bandeau d'accueil + recherche */}
       <section className="bg-gradient-to-b from-brand-600 to-brand-700 px-4 pb-6 pt-6">
         <div className="mx-auto max-w-5xl">
           <h1 className="mb-1 text-2xl font-extrabold leading-tight text-white sm:text-3xl">
-            Votre séjour à Odienné,
+            Tout Odienné,
             <br />
-            réservé en 1 minute 🌿
+            dans votre poche 🌿
           </h1>
           <p className="mb-4 text-sm text-brand-100">
-            Hôtels, résidences meublées et restaurants. Sans compte, payez en espèces sur place.
+            Séjours, restaurants, pressing, supermarché, immobilier et services. Sans compte, payez
+            en espèces sur place.
           </p>
 
           <SearchForm
@@ -80,6 +90,9 @@ export default async function HomePage({
           />
         </div>
       </section>
+
+      {/* Installer l'appli + recevoir les promos (n'apparaît que si c'est possible) */}
+      <AppActions />
 
       {/* Résultats */}
       <section className="mx-auto max-w-5xl px-4 pt-6">
@@ -100,7 +113,7 @@ export default async function HomePage({
             <p className="text-4xl">🔎</p>
             <p className="mt-2 font-semibold">Aucun résultat pour ces critères.</p>
             <p className="mt-1 text-sm text-gray-500">
-              Essayez d&apos;autres dates ou un autre type.
+              Essayez d&apos;autres dates ou une autre catégorie.
             </p>
             <a
               href="/"
@@ -123,6 +136,6 @@ export default async function HomePage({
           ))}
         </div>
       </section>
-    </>
+    </SiteShell>
   );
 }
