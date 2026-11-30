@@ -21,13 +21,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#15803d',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
-      <body className="min-h-screen">
+    <html lang="fr" className="w-full max-w-full overflow-x-hidden">
+      <body className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden">
         {children}
         <PwaRegister />
       </body>
