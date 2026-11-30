@@ -1,0 +1,258 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { adminDb } from '@/lib/supabase-browser';
+import { formatPrice } from '@/lib/format';
+import type { OrderLine } from '@/lib/types';
+import { formatPhone, waLink } from '@/lib/whatsapp';
+import { btn, cardCls } from '@/lib/ui';
+
+type Status = 'en_attente_paiement' | 'nouvelle' | 'en_preparation' | 'en_livraison' | 'livree' | 'annulee';
+
+type Order = {
+  id: string;
+  client_name: string;
+  client_phone: string;
+  delivery_address: string;
+  note: string | null;
+  items: OrderLine[];
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  pay_mode: 'moitie' | 'totale';
+  amount_due_now: number;
+  paid_amount: number;
+  payment_status: 'en_attente' | 'acompte' | 'paye' | 'echoue';
+  status: Status;
+  created_at: string;
+  properties: { title: string } | null;
+};
+
+type Filter = 'actives' | 'nouvelle' | 'livree' | 'impayees' | 'annulee';
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'actives', label: 'À traiter' },
+  { value: 'nouvelle', label: 'Nouvelles' },
+  { value: 'livree', label: 'Livrées' },
+  { value: 'impayees', label: 'Non payées' },
+  { value: 'annulee', label: 'Annulées' },
+];
+
+const STATUS_LABEL: Record<Status, string> = {
+  en_attente_paiement: 'Attente paiement',
+  nouvelle: 'Nouvelle',
+  en_preparation: 'En préparation',
+  en_livraison: 'En livraison',
+  livree: 'Livrée',
+  annulee: 'Annulée',
+};
+
+const STATUS_STYLE: Record<Status, string> = {
+  en_attente_paiement: 'bg-gray-200 text-gray-700',
+  nouvelle: 'bg-orange-100 text-orange-800',
+  en_preparation: 'bg-blue-100 text-blue-800',
+  en_livraison: 'bg-purple-100 text-purple-800',
+  livree: 'bg-green-100 text-green-800',
+  annulee: 'bg-gray-200 text-gray-700',
+};
+
+// Étape suivante d'une commande prise en compte
+const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
+  nouvelle: { to: 'en_preparation', label: '👨‍🍳 En préparation' },
+  en_preparation: { to: 'en_livraison', label: '🛵 Partie en livraison' },
+  en_livraison: { to: 'livree', label: '✅ Livrée' },
+};
+
+export default function OrdersPage() {
+  const [items, setItems] = useState<Order[]>([]);
+  const [filter, setFilter] = useState<Filter>('actives');
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const { data, error: err } = await adminDb
+      .from('orders')
+      .select('*, properties(title)')
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (err) setError(err.message);
+    setItems((data as unknown as Order[] | null) ?? []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function update(id: string, patch: Record<string, unknown>) {
+    setBusyId(id);
+    setError('');
+    const { error: err } = await adminDb.from('orders').update(patch).eq('id', id);
+    setBusyId('');
+    if (err) return setError(err.message);
+    load();
+  }
+
+  // Paiement reçu hors CinetPay (Mobile Money envoyé directement, par exemple)
+  function markPaid(o: Order, full: boolean) {
+    const amount = full ? o.total : o.pay_mode === 'totale' ? o.total : o.amount_due_now;
+    const done = full || o.pay_mode === 'totale';
+    update(o.id, {
+      paid_amount: amount,
+      payment_status: done ? 'paye' : 'acompte',
+      status: o.status === 'en_attente_paiement' ? 'nouvelle' : o.status,
+    });
+  }
+
+  function cancel(o: Order) {
+    if (window.confirm(`Annuler la commande de ${o.client_name} ?`)) update(o.id, { status: 'annulee' });
+  }
+
+  const shown = items.filter((o) => {
+    if (filter === 'actives') return ['nouvelle', 'en_preparation', 'en_livraison'].includes(o.status);
+    if (filter === 'impayees') return o.status === 'en_attente_paiement';
+    return o.status === filter;
+  });
+  const count = (f: Filter) =>
+    items.filter((o) =>
+      f === 'actives'
+        ? ['nouvelle', 'en_preparation', 'en_livraison'].includes(o.status)
+        : f === 'impayees'
+          ? o.status === 'en_attente_paiement'
+          : o.status === f
+    ).length;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-extrabold">Commandes de repas</h1>
+      <p className="text-sm text-gray-500">
+        Une commande apparaît dans « À traiter » seulement quand le client a payé la moitié ou la totalité.
+      </p>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            onClick={() => setFilter(f.value)}
+            className={`h-10 shrink-0 rounded-full px-4 text-sm font-bold ${
+              filter === f.value ? 'bg-brand-600 text-white' : 'bg-white text-gray-700 ring-1 ring-gray-200'
+            }`}
+          >
+            {f.label} ({count(f.value)})
+          </button>
+        ))}
+      </div>
+
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">⚠️ {error}</p>}
+      {loading && <p className="py-10 text-center text-gray-500">Chargement…</p>}
+      {!loading && shown.length === 0 && (
+        <p className={`${cardCls} text-center text-gray-500`}>Aucune commande ici.</p>
+      )}
+
+      <ul className="space-y-3">
+        {shown.map((o) => {
+          const busy = busyId === o.id;
+          const rest = o.total - o.paid_amount;
+          const unpaid = o.payment_status !== 'acompte' && o.payment_status !== 'paye';
+          const next = NEXT[o.status];
+          const wa = waLink(
+            o.client_phone,
+            unpaid
+              ? `Bonjour ${o.client_name.split(' ')[0]}, votre commande (réf. ${o.id.slice(0, 8).toUpperCase()}) n'est pas encore prise en compte : le paiement de ${formatPrice(o.amount_due_now)} n'est pas arrivé.`
+              : o.status === 'en_livraison'
+                ? `Bonjour ${o.client_name.split(' ')[0]}, votre commande est en route 🛵 ${rest > 0 ? `Prévoyez ${formatPrice(rest)} à la livraison.` : ''}`
+                : `Bonjour ${o.client_name.split(' ')[0]}, votre commande (réf. ${o.id.slice(0, 8).toUpperCase()}) est bien prise en compte ✅ ${rest > 0 ? `Reste à payer à la livraison : ${formatPrice(rest)}.` : ''}`
+          );
+          return (
+            <li key={o.id} className={`${cardCls} space-y-3`}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-lg font-bold leading-tight">{o.client_name}</p>
+                  <a href={`tel:+${o.client_phone}`} className="text-sm font-semibold text-brand-700">
+                    📞 {formatPhone(o.client_phone)}
+                  </a>
+                </div>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[o.status]}`}>
+                  {STATUS_LABEL[o.status]}
+                </span>
+              </div>
+
+              <div className="space-y-1 text-sm text-gray-700">
+                <p className="font-semibold">{o.properties?.title ?? 'Adresse supprimée'}</p>
+                <ul className="rounded-xl bg-gray-50 p-3">
+                  {o.items.map((l) => (
+                    <li key={l.id} className="flex justify-between gap-3">
+                      <span>{l.qty} × {l.name}</span>
+                      <b>{formatPrice(l.qty * l.price)}</b>
+                    </li>
+                  ))}
+                  <li className="flex justify-between gap-3 text-gray-500">
+                    <span>Livraison</span>
+                    <b>{o.delivery_fee > 0 ? formatPrice(o.delivery_fee) : 'Offerte'}</b>
+                  </li>
+                </ul>
+                <p>📍 <b>{o.delivery_address}</b></p>
+                {o.note && <p>📝 {o.note}</p>}
+                <p>
+                  💰 Total <b>{formatPrice(o.total)}</b> ·{' '}
+                  {o.payment_status === 'paye' ? (
+                    <b className="text-green-700">Tout payé ✅</b>
+                  ) : o.payment_status === 'acompte' ? (
+                    <b className="text-green-700">Moitié payée ✅ · reste {formatPrice(rest)} à encaisser à la livraison</b>
+                  ) : (
+                    <b className="text-orange-700">
+                      {o.payment_status === 'echoue' ? 'Paiement échoué' : 'Pas encore payé'} (attendu :{' '}
+                      {formatPrice(o.amount_due_now)})
+                    </b>
+                  )}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {next && (
+                  <button type="button" disabled={busy} onClick={() => update(o.id, { status: next.to })} className={`${btn('green')} col-span-2`}>
+                    {next.label}
+                  </button>
+                )}
+                {o.status === 'livree' && rest > 0 && o.payment_status === 'acompte' && (
+                  <button type="button" disabled={busy} onClick={() => update(o.id, { paid_amount: o.total, payment_status: 'paye' })} className={`${btn('light')} col-span-2`}>
+                    💵 Reste encaissé ({formatPrice(rest)})
+                  </button>
+                )}
+                {o.status === 'en_livraison' && rest > 0 && o.payment_status === 'acompte' && (
+                  <p className="col-span-2 rounded-xl bg-orange-50 p-2 text-center text-xs font-semibold text-orange-800">
+                    Pensez à encaisser {formatPrice(rest)} à la livraison
+                  </p>
+                )}
+                {unpaid && o.status !== 'annulee' && (
+                  <>
+                    <button type="button" disabled={busy} onClick={() => markPaid(o, false)} className={btn('light', 'sm')}>
+                      💵 {o.pay_mode === 'totale' ? 'Tout reçu' : 'Moitié reçue'}
+                    </button>
+                    {o.pay_mode === 'moitie' && (
+                      <button type="button" disabled={busy} onClick={() => markPaid(o, true)} className={btn('light', 'sm')}>
+                        💵 Tout reçu
+                      </button>
+                    )}
+                  </>
+                )}
+                {o.status !== 'annulee' && o.status !== 'livree' && (
+                  <button type="button" disabled={busy} onClick={() => cancel(o)} className={`${btn('danger', 'sm')} col-span-2`}>
+                    ✖ Annuler
+                  </button>
+                )}
+                {wa && (
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn('wa')} col-span-2`}>
+                    💬 Écrire au client sur WhatsApp
+                  </a>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

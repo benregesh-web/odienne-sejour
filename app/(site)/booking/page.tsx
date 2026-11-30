@@ -1,0 +1,97 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import BookingForm from '@/components/BookingForm';
+import { CATEGORIES } from '@/lib/categories';
+import { formatPrice, UUID_RE } from '@/lib/format';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { TYPE_EMOJI, type PropertyType } from '@/lib/types';
+
+type SearchParams = {
+  property?: string;
+  check_in?: string;
+  check_out?: string;
+  guests?: string;
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const metadata = { title: 'Réserver — Odienné Séjour' };
+
+export default async function BookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const sp = await searchParams;
+
+  const property =
+    isSupabaseConfigured && sp.property && UUID_RE.test(sp.property)
+      ? (
+          await supabase
+            .from('properties')
+            .select('id, title, type, price_per_night, max_guests')
+            .eq('id', sp.property)
+            .eq('is_active', true)
+            .maybeSingle()
+        ).data
+      : null;
+
+  if (!property) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <p className="text-5xl">🤔</p>
+        <h1 className="mt-4 text-xl font-extrabold">Quel établissement voulez-vous réserver ?</h1>
+        <p className="mt-2 text-gray-600">Choisissez-en un depuis la liste, puis appuyez sur Réserver.</p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex h-12 items-center rounded-xl bg-brand-600 px-6 font-bold text-white"
+        >
+          Voir les adresses
+        </Link>
+      </div>
+    );
+  }
+
+  const type = property.type as PropertyType;
+
+  // Pressing, supermarché, terrain, servante, maison : pas de réservation, une demande
+  if (CATEGORIES[type]?.mode === 'request') redirect(`/demande?property=${property.id}`);
+
+  const guests = Number.parseInt(sp.guests ?? '', 10);
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-5">
+      <Link href={`/property/${property.id}`} className="text-sm font-semibold text-brand-700">
+        ← Retour à la fiche
+      </Link>
+
+      <div className="mb-5 mt-3">
+        <h1 className="text-2xl font-extrabold leading-tight">
+          {type === 'restaurant' ? 'Réserver une table' : 'Réserver'}
+        </h1>
+        <p className="mt-1 text-gray-600">
+          {TYPE_EMOJI[type]} {property.title} ·{' '}
+          <span className="font-semibold text-brand-700">
+            {formatPrice(property.price_per_night)}
+            {type !== 'restaurant' && ' / nuit'}
+          </span>
+        </p>
+      </div>
+
+      <BookingForm
+        property={{
+          id: property.id,
+          title: property.title,
+          type,
+          price_per_night: property.price_per_night,
+          max_guests: property.max_guests,
+        }}
+        initial={{
+          checkIn: sp.check_in && DATE_RE.test(sp.check_in) ? sp.check_in : '',
+          checkOut: sp.check_out && DATE_RE.test(sp.check_out) ? sp.check_out : '',
+          guests: Number.isInteger(guests) && guests > 0 ? guests : 2,
+        }}
+      />
+    </div>
+  );
+}
