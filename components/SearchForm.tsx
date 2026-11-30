@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { todayISO } from '@/lib/format';
-import { CATEGORIES, TYPE_ORDER, isPropertyType } from '@/lib/categories';
+import { CATEGORIES, TYPE_ORDER, isPropertyType, type PropertyType } from '@/lib/categories';
 
 type Props = {
   type?: string;
@@ -15,7 +15,7 @@ type Props = {
 // pour les séjours et restaurants : un pressing ou un terrain n'en a pas besoin.
 export default function SearchForm({ type = '', checkIn = '', checkOut = '', guests = '2' }: Props) {
   const today = todayISO();
-  const [selected, setSelected] = useState(isPropertyType(type) ? type : '');
+  const [selected, setSelected] = useState<PropertyType | ''>(isPropertyType(type) ? type : '');
 
   const showStayFields = selected === '' || CATEGORIES[selected].mode !== 'request';
 
