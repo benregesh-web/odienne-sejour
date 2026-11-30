@@ -70,8 +70,8 @@ export default async function HomePage({
   return (
     <SiteShell>
       {/* Bandeau d'accueil + recherche */}
-      <section className="bg-gradient-to-b from-brand-600 to-brand-700 px-4 pb-6 pt-6">
-        <div className="mx-auto max-w-5xl">
+      <section className="w-full max-w-full overflow-x-hidden bg-gradient-to-b from-brand-600 to-brand-700 px-4 pb-6 pt-6">
+        <div className="mx-auto w-full min-w-0 max-w-5xl">
           <h1 className="mb-1 text-2xl font-extrabold leading-tight text-white sm:text-3xl">
             Tout Odienné,
             <br />
@@ -95,7 +95,7 @@ export default async function HomePage({
       <AppActions />
 
       {/* Résultats */}
-      <section className="mx-auto max-w-5xl px-4 pt-6">
+      <section className="mx-auto w-full min-w-0 max-w-5xl overflow-x-hidden px-4 pt-6">
         <h2 className="mb-4 text-xl font-bold">
           {hasSearch ? 'Résultats de votre recherche' : 'Nos adresses à Odienné'}
           <span className="ml-2 text-sm font-medium text-gray-500">({properties.length})</span>
@@ -124,7 +124,7 @@ export default async function HomePage({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid w-full min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {properties.map((p) => (
             <PropertyCard
               key={p.id}
