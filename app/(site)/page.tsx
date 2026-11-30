@@ -4,6 +4,7 @@ import SearchForm from '@/components/SearchForm';
 import { isPropertyType, REQUEST_TYPES } from '@/lib/categories';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { Property } from '@/lib/types';
+import { Suspense } from 'react';
 
 type SearchParams = {
   type?: string;
@@ -81,12 +82,14 @@ export default async function HomePage({
             en espèces sur place.
           </p>
 
-          <SearchForm
-            type={sp.type ?? ''}
-            checkIn={sp.check_in ?? ''}
-            checkOut={sp.check_out ?? ''}
-            guests={sp.guests ?? '2'}
-          />
+           <Suspense>
+            <SearchForm
+              type={sp.type ?? ''}
+              checkIn={sp.check_in ?? ''}
+              checkOut={sp.check_out ?? ''}
+              guests={sp.guests ?? '2'}
+            />
+          </Suspense>
         </div>
       </section>
 
