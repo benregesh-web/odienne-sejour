@@ -5,10 +5,14 @@
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 body {
   @apply bg-gray-50 text-gray-900 antialiased;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 /* Champs faciles à toucher sur téléphone (16px évite le zoom automatique iOS) */
@@ -16,4 +20,13 @@ input,
 select,
 textarea {
   font-size: 16px;
+}
+
+/* Cache la barre de défilement de la rangée catégories sans bloquer le glissement */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
