@@ -1,11 +1,21 @@
 import type { Metadata, Viewport } from 'next';
-import Link from 'next/link';
+import PwaRegister from '@/components/PwaRegister';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Odienné Séjour — Hôtels, résidences meublées et restaurants',
+  title: 'Odienné Séjour — Hôtels, résidences, restaurants, pressing, supermarché, immobilier et services à Odienné',
   description:
     'Réservez votre hôtel, votre résidence meublée ou votre table de restaurant à Odienné, simplement depuis votre téléphone.',
+  applicationName: 'Odienné Séjour',
+  icons: {
+    icon: '/icons/icon-192.png',
+    apple: '/icons/apple-touch-icon.png',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Odienné',
+    statusBarStyle: 'default',
+  },
 };
 
 export const viewport: Viewport = {
@@ -17,24 +27,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className="min-h-screen flex flex-col">
-        <header className="sticky top-0 z-30 bg-brand-600 text-white shadow">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-            <Link href="/" className="text-lg font-extrabold tracking-tight">
-              Odienné <span className="text-orange-300">Séjour</span>
-            </Link>
-            <span className="text-xs text-brand-100">Réservation simple 📱</span>
-          </div>
-        </header>
-
-        <main className="flex-1">{children}</main>
-
-        <footer className="mt-10 bg-brand-900 px-4 py-6 text-center text-sm text-brand-100">
-          <p className="font-semibold">Odienné Séjour</p>
-          <p className="mt-1 text-brand-100/80">
-            Hôtels · Résidences meublées · Restaurants à Odienné
-          </p>
-        </footer>
+      <body className="min-h-screen">
+        {children}
+        <PwaRegister />
       </body>
     </html>
   );
