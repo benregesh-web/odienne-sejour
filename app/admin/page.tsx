@@ -37,16 +37,21 @@ export default function AdminLoginPage() {
     }
 
     // Seuls les comptes présents dans la table "admins" entrent.
-    const { data: admin } = await adminDb
+    const { data: admin, error: adminError } = await adminDb
       .from('admins')
       .select('id')
       .eq('id', data.user.id)
       .maybeSingle();
 
-    if (!admin) {
+    if (adminError || !admin) {
       await adminDb.auth.signOut();
       setLoading(false);
-      setError("Ce compte n'a pas accès à cet espace.");
+      // Message détaillé pour comprendre le blocage (utile pour le dépannage)
+      setError(
+        adminError
+          ? `Connexion réussie, mais la base refuse la lecture de la table admins : ${adminError.message}`
+          : `Connexion réussie, mais ce compte (id ${data.user.id}) n'est pas dans la table admins.`
+      );
       return;
     }
 
