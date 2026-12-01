@@ -26,8 +26,8 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
   const href = `/property/${property.id}${qs ? `?${qs}` : ''}`;
 
   return (
-    <article className="overflow-hidden rounded-2xl bg-white shadow-md">
-      <Link href={href} className="block">
+    <article className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-white shadow-md">
+      <Link href={href} className="block w-full min-w-0">
         {main ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -44,7 +44,7 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
         )}
       </Link>
 
-      <div className="space-y-2 p-4">
+      <div className="w-full min-w-0 space-y-2 p-4">
         <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
           {cat.emoji} {cat.label}
         </span>
@@ -58,7 +58,7 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
           </p>
         )}
 
-        <div className="flex items-end justify-between pt-2">
+        <div className="flex w-full min-w-0 items-end justify-between pt-2">
           <Price property={property} />
 
           <Link
