@@ -139,12 +139,12 @@ export default function AppActions() {
   if (!showPush && !showInstall && !showIosInstall && !showIosPushHint) return null;
 
   return (
-    <section className="mx-auto max-w-5xl space-y-3 px-4 pt-4">
+    <section className="mx-auto w-full min-w-0 max-w-5xl space-y-3 px-4 pt-4">
       {showPush && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-brand-100">
+        <div className="w-full min-w-0 max-w-full rounded-2xl bg-white p-4 shadow-sm ring-1 ring-brand-100">
           {subscribed && permission === 'granted' ? (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-brand-700">✅ Vous recevez les promos d&apos;Odienné</p>
+            <div className="flex w-full min-w-0 items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm font-semibold text-brand-700">✅ Vous recevez les promos d&apos;Odienné</p>
               <button
                 type="button"
                 disabled={busy}
@@ -160,8 +160,8 @@ export default function AppActions() {
               promos.
             </p>
           ) : (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold">🔔 Recevoir les promos d&apos;Odienné ?</p>
+            <div className="flex w-full min-w-0 items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm font-semibold">🔔 Recevoir les promos d&apos;Odienné ?</p>
               <button
                 type="button"
                 disabled={busy}
@@ -177,7 +177,7 @@ export default function AppActions() {
       )}
 
       {showIosPushHint && (
-        <p className="rounded-2xl bg-white p-4 text-sm text-gray-700 shadow-sm ring-1 ring-brand-100">
+        <p className="w-full min-w-0 max-w-full rounded-2xl bg-white p-4 text-sm text-gray-700 shadow-sm ring-1 ring-brand-100">
           🔔 Sur iPhone, installez d&apos;abord l&apos;appli (bouton Partager, puis « Sur l&apos;écran d&apos;accueil »)
           pour pouvoir recevoir les promos.
         </p>
@@ -194,7 +194,7 @@ export default function AppActions() {
       )}
 
       {showIosInstall && !showIosPushHint && (
-        <p className="rounded-2xl bg-white p-4 text-sm text-gray-700 shadow-sm ring-1 ring-brand-100">
+        <p className="w-full min-w-0 max-w-full rounded-2xl bg-white p-4 text-sm text-gray-700 shadow-sm ring-1 ring-brand-100">
           📲 Pour installer l&apos;appli : touchez le bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».
         </p>
       )}
