@@ -148,15 +148,15 @@ export default function PromoLayer() {
   return (
     <>
       {/* Espace en bas de page pour que la bannière ne cache pas la fin du contenu */}
-      {bannerVisible && <div className="h-20 shrink-0" aria-hidden="true" />}
+      {bannerVisible && <div className="h-20 w-full shrink-0" aria-hidden="true" />}
 
       {/* Bannière fixe en bas (au-dessus du bouton Réserver sur les fiches) */}
       {bannerVisible && (
         <aside
           aria-label="Promotion"
-          className={`fixed inset-x-0 z-40 px-2 ${onProperty ? 'bottom-[78px]' : 'bottom-2'}`}
+          className={`fixed inset-x-0 z-40 w-full px-2 ${onProperty ? 'bottom-[78px]' : 'bottom-2'}`}
         >
-          <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-white p-2 pr-1 shadow-xl ring-1 ring-gray-200">
+          <div className="mx-auto flex w-full min-w-0 max-w-xl items-center gap-3 rounded-2xl bg-white p-2 pr-1 shadow-xl ring-1 ring-gray-200">
             {promo.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={promo.image_url} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
@@ -194,11 +194,11 @@ export default function PromoLayer() {
           role="dialog"
           aria-modal="true"
           aria-label={promo.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex w-full items-center justify-center bg-black/60 p-4"
           onClick={closePopup}
         >
           <div
-            className="relative w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="relative w-full min-w-0 max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -219,11 +219,11 @@ export default function PromoLayer() {
               </div>
             )}
 
-            <div className="space-y-3 p-5">
+            <div className="w-full min-w-0 space-y-3 p-5">
               <h2 className="text-xl font-extrabold leading-tight">{promo.title}</h2>
               <p className="text-gray-700">{cleanMessage(promo.message, 220)}</p>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid w-full min-w-0 grid-cols-2 gap-2 pt-1">
                 <OfferLink
                   promo={promo}
                   onClick={closePopup}
