@@ -21,7 +21,7 @@ export default async function RequestPage({
       ? (
           await supabase
             .from('properties')
-            .select('id, title, type, phone, price_per_night, price_unit')
+            .select('id, title, type, price_per_night, price_unit')
             .eq('id', sp.property)
             .eq('is_active', true)
             .maybeSingle()
@@ -65,7 +65,7 @@ export default async function RequestPage({
       </div>
 
       <RequestForm
-        property={{ id: property.id, title: property.title, type, phone: property.phone }}
+        property={{ id: property.id, title: property.title, type }}
       />
     </div>
   );
