@@ -134,18 +134,26 @@ export async function syncPayment(
 ): Promise<'paye' | 'echoue' | 'en_attente' | 'inconnu'> {
   const { data: booking } = await db
     .from('bookings')
-    .select('id, total_price, payment_status')
+    .select('id, amount_due_now, pay_mode, payment_status, status')
     .eq('payment_ref', transactionId)
     .maybeSingle();
   if (!booking) return syncOrderPayment(cfg, db, transactionId);
-  if (booking.payment_status === 'paye') return 'paye'; // déjà traité (notifications répétées)
+  if (booking.payment_status === 'paye' || booking.payment_status === 'acompte') return 'paye'; // déjà traité
 
   const check = await checkTransaction(cfg, transactionId);
   const status = check.data?.status;
   const amount = Number(check.data?.amount);
 
-  if (check.code === '00' && status === 'ACCEPTED' && amount >= Number(booking.total_price)) {
-    await db.from('bookings').update({ payment_status: 'paye' }).eq('id', booking.id);
+  if (check.code === '00' && status === 'ACCEPTED' && amount >= Number(booking.amount_due_now)) {
+    // Paiement reçu : la réservation est confirmée automatiquement
+    await db
+      .from('bookings')
+      .update({
+        paid_amount: booking.amount_due_now,
+        payment_status: booking.pay_mode === 'totale' ? 'paye' : 'acompte',
+        status: booking.status === 'en_attente' ? 'confirmee' : booking.status,
+      })
+      .eq('id', booking.id);
     return 'paye';
   }
   if (status === 'REFUSED' || check.code === '627') {
