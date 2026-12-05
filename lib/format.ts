@@ -36,3 +36,13 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+// Commission du site sur un montant total (taux en %) et part à reverser au propriétaire
+// (ce qui a été encaissé en ligne, moins la commission).
+export function commissionOf(total: number, rate: number): number {
+  return Math.round((total * rate) / 100);
+}
+
+export function toReverse(paidOnline: number, total: number, rate: number): number {
+  return Math.max(paidOnline - commissionOf(total, rate), 0);
+}
