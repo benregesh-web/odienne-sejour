@@ -19,6 +19,20 @@ export const adminDb = createClient(
   }
 );
 
+// Client de l'espace propriétaire : session séparée de celle de l'admin.
+export const ownerDb = createClient(
+  url || 'https://placeholder.supabase.co',
+  anonKey || 'placeholder',
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: 'odienne-owner-auth',
+    },
+  }
+);
+
 export const BUCKET = 'property-images';
 
 // URL publique -> chemin dans le bucket (pour supprimer le fichier)
