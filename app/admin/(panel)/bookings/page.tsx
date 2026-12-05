@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { adminDb } from '@/lib/supabase-browser';
-import { formatDateFR, formatPrice } from '@/lib/format';
+import { commissionOf, formatDateFR, formatPrice, toReverse } from '@/lib/format';
 import { formatPhone, waLink } from '@/lib/whatsapp';
 import { btn, cardCls } from '@/lib/ui';
 
@@ -15,10 +15,15 @@ type Booking = {
   guests: number;
   total_price: number;
   payment_method: 'cinetpay' | 'espece';
-  payment_status: 'en_attente' | 'paye' | 'echoue';
+  payment_status: 'en_attente' | 'acompte' | 'paye' | 'echoue';
   status: 'en_attente' | 'confirmee' | 'annulee';
   created_at: string;
-  properties: { title: string; type: string } | null;
+  commission_rate: number;
+  pay_mode: 'moitie' | 'totale';
+  amount_due_now: number;
+  paid_amount: number;
+  owner_paid_at: string | null;
+  properties: { title: string; type: string; phone: string | null } | null;
 };
 
 type Filter = 'en_attente' | 'confirmee' | 'annulee' | 'toutes';
@@ -52,7 +57,7 @@ export default function BookingsPage() {
   const load = useCallback(async () => {
     const { data, error: err } = await adminDb
       .from('bookings')
-      .select('*, properties(title, type)')
+      .select('*, properties(title, type, phone)')
       .order('created_at', { ascending: false })
       .limit(300);
     if (err) setError(err.message);
@@ -64,13 +69,32 @@ export default function BookingsPage() {
     load();
   }, [load]);
 
-  async function update(id: string, patch: Partial<Pick<Booking, 'status' | 'payment_status'>>) {
+  async function update(id: string, patch: Partial<Pick<Booking, 'status' | 'payment_status' | 'paid_amount' | 'owner_paid_at'>>) {
     setBusyId(id);
     setError('');
     const { error: err } = await adminDb.from('bookings').update(patch).eq('id', id);
     if (err) setError(err.message);
     else setItems((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
     setBusyId('');
+  }
+
+  // Paiement reçu hors CinetPay (Mobile Money envoyé directement) : on l'enregistre à la main
+  function markPaid(b: Booking, full: boolean) {
+    const done = full || b.pay_mode === 'totale';
+    update(b.id, {
+      paid_amount: full ? b.total_price : b.amount_due_now,
+      payment_status: done ? 'paye' : 'acompte',
+      status: 'confirmee',
+    } as Partial<Booking>);
+  }
+
+  // Transmet la réservation au propriétaire (lui seul voit le client, jamais l'inverse)
+  function ownerLink(b: Booking): string | null {
+    const rest = b.total_price - b.paid_amount;
+    return waLink(
+      b.properties?.phone,
+      `Nouvelle réservation Odienné Séjour ✅\n${b.properties?.title ?? ''}\nClient : ${b.client_name} (${formatPhone(b.client_phone)})\nDates : ${formatDateFR(b.check_in)} → ${formatDateFR(b.check_out)}\n${b.guests} personne(s)\nDéjà payé en ligne : ${formatPrice(b.paid_amount)}${rest > 0 ? `\nReste à encaisser à l'arrivée : ${formatPrice(rest)}` : ''}\nRéf. ${b.id.slice(0, 8).toUpperCase()}`
+    );
   }
 
   function cancel(b: Booking) {
@@ -161,25 +185,36 @@ export default function BookingsPage() {
                 </p>
                 <p>👥 {b.guests} personne{b.guests > 1 ? 's' : ''}</p>
                 {!isRestaurant && (
-                  <p>
-                    💰 <span className="font-bold">{formatPrice(b.total_price)}</span> ·{' '}
-                    {b.payment_method === 'cinetpay' ? 'CinetPay' : 'Espèces'} ·{' '}
-                    <span
-                      className={
-                        b.payment_status === 'paye'
-                          ? 'font-bold text-green-700'
-                          : b.payment_status === 'echoue'
-                            ? 'font-bold text-red-600'
-                            : 'text-orange-700'
-                      }
-                    >
-                      {b.payment_status === 'paye'
-                        ? 'Payé ✅'
-                        : b.payment_status === 'echoue'
-                          ? 'Paiement échoué'
-                          : 'Pas encore payé'}
-                    </span>
-                  </p>
+                  <>
+                    <p>
+                      💰 Total <span className="font-bold">{formatPrice(b.total_price)}</span> ·{' '}
+                      <span
+                        className={
+                          b.payment_status === 'paye' || b.payment_status === 'acompte'
+                            ? 'font-bold text-green-700'
+                            : b.payment_status === 'echoue'
+                              ? 'font-bold text-red-600'
+                              : 'text-orange-700'
+                        }
+                      >
+                        {b.payment_status === 'paye'
+                          ? 'Tout payé ✅'
+                          : b.payment_status === 'acompte'
+                            ? `Moitié payée ✅ · reste ${formatPrice(b.total_price - b.paid_amount)} sur place`
+                            : b.payment_status === 'echoue'
+                              ? 'Paiement échoué'
+                              : `Pas encore payé (attendu : ${formatPrice(b.amount_due_now)})`}
+                      </span>
+                    </p>
+                    {(b.payment_status === 'paye' || b.payment_status === 'acompte') && (
+                      <p className="rounded-xl bg-green-50 p-2 text-xs text-green-900">
+                        Commission {b.commission_rate} % : <b>{formatPrice(commissionOf(b.total_price, b.commission_rate))}</b> ·
+                        À reverser au propriétaire :{' '}
+                        <b>{formatPrice(toReverse(b.paid_amount, b.total_price, b.commission_rate))}</b>
+                        {b.owner_paid_at ? ' · ✅ déjà reversé' : ''}
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -199,15 +234,34 @@ export default function BookingsPage() {
                     ✖ Annuler
                   </button>
                 )}
-                {!isRestaurant && b.payment_status !== 'paye' && b.status !== 'annulee' && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => update(b.id, { payment_status: 'paye' })}
-                    className={`${btn('light')} col-span-2`}
-                  >
-                    💵 Marquer comme payé
-                  </button>
+                {!isRestaurant && b.payment_status !== 'paye' && b.payment_status !== 'acompte' && b.status !== 'annulee' && (
+                  <>
+                    <button type="button" disabled={busy} onClick={() => markPaid(b, false)} className={btn('light', 'sm')}>
+                      💵 {b.pay_mode === 'totale' ? 'Tout reçu' : 'Moitié reçue'}
+                    </button>
+                    {b.pay_mode === 'moitie' && (
+                      <button type="button" disabled={busy} onClick={() => markPaid(b, true)} className={btn('light', 'sm')}>
+                        💵 Tout reçu
+                      </button>
+                    )}
+                  </>
+                )}
+                {!isRestaurant && (b.payment_status === 'paye' || b.payment_status === 'acompte') && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => update(b.id, { owner_paid_at: b.owner_paid_at ? null : new Date().toISOString() })}
+                      className={`${btn('light')} col-span-2`}
+                    >
+                      {b.owner_paid_at ? '↩️ Annuler « reversé »' : '🏦 Marquer comme reversé au propriétaire'}
+                    </button>
+                    {ownerLink(b) && (
+                      <a href={ownerLink(b) ?? '#'} target="_blank" rel="noopener noreferrer" className={`${btn('light')} col-span-2`}>
+                        📲 Transmettre au propriétaire (WhatsApp)
+                      </a>
+                    )}
+                  </>
                 )}
                 {wa && (
                   <a
