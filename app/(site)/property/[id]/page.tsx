@@ -6,6 +6,7 @@ import { CATEGORIES } from '@/lib/categories';
 import { formatPrice, UUID_RE } from '@/lib/format';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
+  PUBLIC_PROPERTY_COLUMNS,
   TYPE_EMOJI,
   TYPE_LABELS,
   type MenuItem,
@@ -32,7 +33,7 @@ export default async function PropertyPage({
   const [propertyRes, videosRes, reviewsRes] = await Promise.all([
     supabase
       .from('properties')
-      .select('*, property_images(image_url, is_main)')
+      .select(`${PUBLIC_PROPERTY_COLUMNS}, property_images(image_url, is_main)`)
       .eq('id', id)
       .eq('is_active', true)
       .maybeSingle(),
@@ -91,8 +92,9 @@ export default async function PropertyPage({
       : `${isRequest ? '/demande' : '/booking'}?${bookingParams.toString()}`;
   const ctaLabel = isRequest && orderable ? '🛵 Commander à manger' : cat.cta;
 
+  // Le contact du propriétaire n'est jamais affiché : on écrit au WhatsApp du site
   const contact = waLink(
-    property.phone,
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
     `Bonjour, je vous contacte depuis Odienné Séjour à propos de : ${property.title}.`
   );
 
