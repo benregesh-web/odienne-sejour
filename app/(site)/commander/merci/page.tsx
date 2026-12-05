@@ -11,7 +11,6 @@ export const dynamic = 'force-dynamic';
 type Summary = {
   id: string;
   title: string;
-  owner_phone: string | null;
   client_name: string;
   delivery_address: string;
   items: OrderLine[];
@@ -51,7 +50,7 @@ export default async function OrderDonePage({ searchParams }: { searchParams: Pr
   const ref = order.id.slice(0, 8).toUpperCase();
 
   const wa = waLink(
-    order.owner_phone,
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
     `Bonjour, je suis ${order.client_name}. Ma commande de repas (réf. ${ref}) à livrer à : ${order.delivery_address}.`
   );
 
@@ -64,7 +63,7 @@ export default async function OrderDonePage({ searchParams }: { searchParams: Pr
         </h1>
         <p className="mt-2 text-gray-600">
           {paid
-            ? `Merci ${order.client_name.split(' ')[0]} ! ${order.title} prépare votre commande et vous la livre. ${
+            ? `Merci ${order.client_name.split(' ')[0]} ! Votre commande est transmise à ${order.title}, qui la prépare et vous la livre. ${
                 rest > 0 ? `Reste à payer à la livraison : ${formatPrice(rest)}.` : 'Tout est déjà payé.'
               }`
             : `Elle sera prise en compte dès que vous aurez payé ${formatPrice(order.amount_due_now)}.`}
@@ -109,7 +108,7 @@ export default async function OrderDonePage({ searchParams }: { searchParams: Pr
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer"
             className="flex h-14 items-center justify-center rounded-xl bg-green-600 text-base font-bold text-white shadow active:bg-green-700">
-            💬 Écrire au restaurant sur WhatsApp
+            💬 Écrire à Odienné Séjour sur WhatsApp
           </a>
         )}
         <Link href="/" className="flex h-12 items-center justify-center rounded-xl border-2 border-gray-300 font-bold text-gray-700 active:bg-gray-100">
