@@ -23,17 +23,17 @@ export async function POST(req: Request) {
   const db = serviceClient(cfg);
   const { data: booking } = await db
     .from('bookings')
-    .select('id, client_name, client_phone, total_price, payment_method, payment_status, status')
+    .select('id, client_name, client_phone, total_price, amount_due_now, payment_method, payment_status, status')
     .eq('id', bookingId)
     .maybeSingle();
 
   if (!booking || booking.payment_method !== 'cinetpay') {
     return NextResponse.json({ error: 'Réservation introuvable.' }, { status: 404 });
   }
-  if (booking.payment_status === 'paye') {
+  if (booking.payment_status === 'paye' || booking.payment_status === 'acompte') {
     return NextResponse.json({ error: 'Cette réservation est déjà payée.' }, { status: 409 });
   }
-  if (booking.status === 'annulee' || booking.total_price < 100) {
+  if (booking.status === 'annulee' || booking.amount_due_now < 100) {
     return NextResponse.json({ error: 'Paiement impossible pour cette réservation.' }, { status: 409 });
   }
 
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
   const origin = siteOrigin(req);
   const parts = plain(booking.client_name, 'Client').split(' ');
-  const amount = Math.ceil(Number(booking.total_price) / 5) * 5; // CinetPay : multiple de 5
+  const amount = Math.ceil(Number(booking.amount_due_now) / 5) * 5; // CinetPay : multiple de 5
 
   const result = await createPayment(cfg, {
     transactionId: ref,
