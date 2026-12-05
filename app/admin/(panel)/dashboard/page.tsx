@@ -8,8 +8,9 @@ import { btn, cardCls } from '@/lib/ui';
 
 type BookingLite = {
   status: 'en_attente' | 'confirmee' | 'annulee';
-  payment_status: 'en_attente' | 'paye' | 'echoue';
+  payment_status: 'en_attente' | 'acompte' | 'paye' | 'echoue';
   total_price: number;
+  paid_amount: number;
 };
 
 type PendingBooking = {
@@ -34,7 +35,7 @@ export default function DashboardPage() {
   useEffect(() => {
     (async () => {
       const [b, p, m, pr] = await Promise.all([
-        adminDb.from('bookings').select('status, payment_status, total_price'),
+        adminDb.from('bookings').select('status, payment_status, total_price, paid_amount'),
         adminDb
           .from('bookings')
           .select('id, client_name, check_in, check_out, total_price, properties(title)')
@@ -68,12 +69,10 @@ export default function DashboardPage() {
   }, []);
 
   const live = bookings.filter((x) => x.status !== 'annulee');
-  const cashed = live
-    .filter((x) => x.payment_status === 'paye')
-    .reduce((sum, x) => sum + x.total_price, 0);
+  const cashed = live.reduce((sum, x) => sum + (x.paid_amount ?? 0), 0);
   const toCollect = live
-    .filter((x) => x.status === 'confirmee' && x.payment_status !== 'paye')
-    .reduce((sum, x) => sum + x.total_price, 0);
+    .filter((x) => x.status === 'confirmee')
+    .reduce((sum, x) => sum + Math.max(x.total_price - (x.paid_amount ?? 0), 0), 0);
   const pendingCount = bookings.filter((x) => x.status === 'en_attente').length;
 
   if (loading) return <p className="py-10 text-center text-gray-500">Chargement…</p>;
@@ -100,11 +99,11 @@ export default function DashboardPage() {
           <p className="text-sm font-semibold text-gray-600">Messages non lus</p>
         </Link>
 
-        <Link href="/admin/bookings" className={`${cardCls} block col-span-2`}>
-          <p className="text-sm font-semibold text-gray-600">💰 Argent encaissé</p>
+        <Link href="/admin/finances" className={`${cardCls} block col-span-2`}>
+          <p className="text-sm font-semibold text-gray-600">💰 Argent encaissé en ligne (voir commissions)</p>
           <p className="text-3xl font-extrabold text-brand-700">{formatPrice(cashed)}</p>
           <p className="mt-1 text-sm text-gray-500">
-            + {formatPrice(toCollect)} à encaisser (réservations confirmées non payées)
+            + {formatPrice(toCollect)} restant à payer sur place par les clients
           </p>
         </Link>
 
@@ -145,6 +144,12 @@ export default function DashboardPage() {
         </Link>
         <Link href="/admin/promotions" className={btn('orange')}>
           📣 Nouvelle promo
+        </Link>
+        <Link href="/admin/finances" className={btn('light')}>
+          💰 Finances
+        </Link>
+        <Link href="/admin/owners" className={btn('light')}>
+          🔑 Propriétaires
         </Link>
       </div>
     </div>
