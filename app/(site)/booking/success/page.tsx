@@ -11,7 +11,6 @@ type Summary = {
   title: string;
   type: 'hotel' | 'residence' | 'restaurant';
   address: string | null;
-  owner_phone: string | null;
   client_name: string;
   check_in: string;
   check_out: string;
@@ -20,6 +19,9 @@ type Summary = {
   payment_method: 'cinetpay' | 'espece';
   payment_status: string;
   status: string;
+  pay_mode: 'moitie' | 'totale';
+  amount_due_now: number;
+  paid_amount: number;
 };
 
 export default async function SuccessPage({
@@ -36,10 +38,12 @@ export default async function SuccessPage({
   }
 
   const isRestaurant = booking?.type === 'restaurant';
+  const paid = booking?.payment_status === 'paye' || booking?.payment_status === 'acompte';
+  const rest = booking ? booking.total_price - booking.paid_amount : 0;
 
   const whatsapp = booking
     ? waLink(
-        booking.owner_phone,
+        process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
         isRestaurant
           ? `Bonjour, je suis ${booking.client_name}. J'ai réservé une table pour ${booking.guests} personne(s) le ${formatDateFR(booking.check_in)} chez ${booking.title} (réf. ${booking.id.slice(0, 8)}).`
           : `Bonjour, je suis ${booking.client_name}. J'ai réservé ${booking.title} du ${formatDateFR(booking.check_in)} au ${formatDateFR(booking.check_out)} pour ${booking.guests} personne(s) (réf. ${booking.id.slice(0, 8)}).`
@@ -49,11 +53,19 @@ export default async function SuccessPage({
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
       <div className="rounded-2xl bg-white p-6 text-center shadow-md">
-        <p className="text-6xl">⏳</p>
-        <h1 className="mt-3 text-2xl font-extrabold">Votre réservation est en attente</h1>
+        <p className="text-6xl">{paid && !isRestaurant ? '✅' : '⏳'}</p>
+        <h1 className="mt-3 text-2xl font-extrabold">
+          {paid && !isRestaurant ? 'Réservation confirmée' : 'Votre réservation est en attente'}
+        </h1>
         <p className="mt-2 text-gray-600">
-          Merci{booking ? ` ${booking.client_name.split(' ')[0]}` : ''} ! Nous avons bien reçu votre
-          demande. Le propriétaire va la confirmer très vite et vous contactera sur votre téléphone.
+          Merci{booking ? ` ${booking.client_name.split(' ')[0]}` : ''} !{' '}
+          {paid && !isRestaurant
+            ? rest > 0
+              ? `Votre paiement est bien reçu. Il reste ${formatPrice(rest)} à régler sur place à votre arrivée.`
+              : 'Votre paiement est bien reçu, tout est réglé.'
+            : isRestaurant
+              ? 'Votre demande est bien reçue. Nous vous confirmons votre table très vite.'
+              : 'Votre réservation sera confirmée dès que le paiement sera reçu.'}
         </p>
       </div>
 
@@ -76,34 +88,27 @@ export default async function SuccessPage({
               <>
                 <Row label="Total" value={formatPrice(booking.total_price)} strong />
                 <Row
-                  label="Paiement"
-                  value={
-                    booking.payment_method === 'cinetpay'
-                      ? 'En ligne (CinetPay)'
-                      : 'Espèces sur place'
-                  }
+                  label={paid ? 'Déjà payé' : 'À payer maintenant'}
+                  value={formatPrice(paid ? booking.paid_amount : booking.amount_due_now)}
                 />
+                <Row label="À payer sur place" value={formatPrice(paid ? rest : booking.total_price - booking.amount_due_now)} />
               </>
             )}
             <Row label="Référence" value={booking.id.slice(0, 8).toUpperCase()} />
           </dl>
 
-          {booking.payment_method === 'cinetpay' && !isRestaurant && booking.payment_status === 'paye' && (
-            <p className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
-              ✅ Paiement reçu. Le propriétaire va valider votre réservation.
-            </p>
-          )}
+
         </div>
       )}
 
-      {booking && booking.payment_method === 'cinetpay' && !isRestaurant && booking.payment_status !== 'paye' && (
+      {booking && booking.payment_method === 'cinetpay' && !isRestaurant && !paid && (
         <div className="mt-4 space-y-2">
           <p className="rounded-xl bg-orange-50 p-3 text-sm text-orange-800">
             {booking.payment_status === 'echoue'
               ? '⚠️ Le paiement a échoué ou a été annulé. Vous pouvez réessayer.'
               : '💡 Paiement pas encore reçu. Si vous venez de payer, patientez une minute puis actualisez cette page.'}
           </p>
-          <PayButton bookingId={booking.id} />
+          <PayButton bookingId={booking.id} label={`📲 Payer ${formatPrice(booking.amount_due_now)} avec CinetPay`} />
         </div>
       )}
 
@@ -115,7 +120,7 @@ export default async function SuccessPage({
             rel="noopener noreferrer"
             className="flex h-14 items-center justify-center rounded-xl bg-green-600 text-base font-bold text-white shadow active:bg-green-700"
           >
-            💬 Prévenir le propriétaire sur WhatsApp
+            💬 Écrire à Odienné Séjour sur WhatsApp
           </a>
         )}
         <Link
