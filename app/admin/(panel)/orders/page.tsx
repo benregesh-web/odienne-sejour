@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { adminDb } from '@/lib/supabase-browser';
-import { formatPrice } from '@/lib/format';
+import { commissionOf, formatPrice, toReverse } from '@/lib/format';
 import type { OrderLine } from '@/lib/types';
 import { formatPhone, waLink } from '@/lib/whatsapp';
 import { btn, cardCls } from '@/lib/ui';
@@ -25,7 +25,9 @@ type Order = {
   payment_status: 'en_attente' | 'acompte' | 'paye' | 'echoue';
   status: Status;
   created_at: string;
-  properties: { title: string } | null;
+  commission_rate: number;
+  owner_paid_at: string | null;
+  properties: { title: string; phone: string | null } | null;
 };
 
 type Filter = 'actives' | 'nouvelle' | 'livree' | 'impayees' | 'annulee';
@@ -73,7 +75,7 @@ export default function OrdersPage() {
   const load = useCallback(async () => {
     const { data, error: err } = await adminDb
       .from('orders')
-      .select('*, properties(title)')
+      .select('*, properties(title, phone)')
       .order('created_at', { ascending: false })
       .limit(300);
     if (err) setError(err.message);
@@ -103,6 +105,16 @@ export default function OrdersPage() {
       payment_status: done ? 'paye' : 'acompte',
       status: o.status === 'en_attente_paiement' ? 'nouvelle' : o.status,
     });
+  }
+
+  // Transmet la commande au restaurant (lui seul voit le client, jamais l'inverse)
+  function ownerLink(o: Order): string | null {
+    const rest = o.total - o.paid_amount;
+    const lines = o.items.map((l) => `${l.qty} x ${l.name}`).join('\n');
+    return waLink(
+      o.properties?.phone,
+      `Nouvelle commande Odienné Séjour ✅\n${lines}\nLivrer à : ${o.delivery_address}\nClient : ${o.client_name} (${formatPhone(o.client_phone)})${o.note ? `\nNote : ${o.note}` : ''}\nDéjà payé en ligne : ${formatPrice(o.paid_amount)}\nÀ encaisser à la livraison : ${formatPrice(rest)}\nRéf. ${o.id.slice(0, 8).toUpperCase()}`
+    );
   }
 
   function cancel(o: Order) {
@@ -242,6 +254,28 @@ export default function OrdersPage() {
                   <button type="button" disabled={busy} onClick={() => cancel(o)} className={`${btn('danger', 'sm')} col-span-2`}>
                     ✖ Annuler
                   </button>
+                )}
+                {!unpaid && (
+                  <>
+                    <p className="col-span-2 rounded-xl bg-green-50 p-2 text-xs text-green-900">
+                      Commission {o.commission_rate} % : <b>{formatPrice(commissionOf(o.total, o.commission_rate))}</b> · À
+                      reverser au restaurant : <b>{formatPrice(toReverse(o.paid_amount, o.total, o.commission_rate))}</b>
+                      {o.owner_paid_at ? ' · ✅ déjà reversé' : ''}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => update(o.id, { owner_paid_at: o.owner_paid_at ? null : new Date().toISOString() })}
+                      className={`${btn('light')} col-span-2`}
+                    >
+                      {o.owner_paid_at ? '↩️ Annuler « reversé »' : '🏦 Marquer comme reversé au restaurant'}
+                    </button>
+                    {ownerLink(o) && (
+                      <a href={ownerLink(o) ?? '#'} target="_blank" rel="noopener noreferrer" className={`${btn('light')} col-span-2`}>
+                        📲 Transmettre au restaurant (WhatsApp)
+                      </a>
+                    )}
+                  </>
                 )}
                 {wa && (
                   <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn('wa')} col-span-2`}>
