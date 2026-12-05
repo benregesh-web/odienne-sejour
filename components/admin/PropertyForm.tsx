@@ -33,6 +33,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
   const [isActive, setIsActive] = useState(property?.is_active ?? true);
   const [delivery, setDelivery] = useState(property?.delivery_enabled ?? false);
   const [fee, setFee] = useState(String(property?.delivery_fee ?? 0));
+  const [commission, setCommission] = useState(String(property?.commission_rate ?? 10));
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +68,8 @@ export default function PropertyForm({ property }: { property?: Property }) {
     setSaved(false);
 
     const priceNum = needsPrice ? Number.parseInt(price.replace(/\D/g, ''), 10) : 0;
+    const commissionNum = Number.parseInt(commission.replace(/\D/g, '') || '0', 10);
+    if (commissionNum < 0 || commissionNum > 50) return setError('La commission doit être entre 0 et 50 %.');
     const feeNum = Number.parseInt(fee.replace(/\D/g, '') || '0', 10);
     const guestsNum = isRequest ? 2 : Number.parseInt(maxGuests.replace(/\D/g, ''), 10);
     if (!title.trim()) return setError('Indiquez le nom.');
@@ -85,6 +88,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
       phone: normalizePhone(phone) || null,
       amenities,
       is_active: isActive,
+      commission_rate: commissionNum,
       delivery_enabled: cat.hasMenu ? delivery : false,
       delivery_fee: cat.hasMenu ? feeNum : 0,
     };
@@ -270,6 +274,23 @@ export default function PropertyForm({ property }: { property?: Property }) {
             Ajouter
           </button>
         </div>
+      </div>
+
+      <div className={`${cardCls} space-y-2`}>
+        <h2 className="text-lg font-bold">💰 Commission du site</h2>
+        <label className="block">
+          <span className={labelCls}>Pourcentage gardé par Odienné Séjour (0 à 50)</span>
+          <input
+            inputMode="numeric"
+            value={commission}
+            onChange={(e) => setCommission(e.target.value)}
+            placeholder="10"
+            className={inputCls}
+          />
+        </label>
+        <p className="text-xs text-gray-500">
+          Calculée sur chaque réservation ou commande payée en ligne. Le propriétaire ne la voit pas côté client.
+        </p>
       </div>
 
       {cat.hasMenu && (
