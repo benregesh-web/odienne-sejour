@@ -31,13 +31,15 @@ export default function BookingForm({ property, initial }: Props) {
     initial.checkOut > startDate && startDate ? initial.checkOut : ''
   );
   const [guests, setGuests] = useState(Math.min(Math.max(initial.guests, 1), maxGuests));
-  const [payment, setPayment] = useState<'cinetpay' | 'espece'>('espece');
+  const [payMode, setPayMode] = useState<'moitie' | 'totale'>('moitie');
   const [promo, setPromo] = useState(true); // cochée par défaut
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const nights = useMemo(() => nightsBetween(checkIn, checkOut), [checkIn, checkOut]);
   const total = isRestaurant ? 0 : nights * property.price_per_night;
+  const half = Math.ceil(total / 10) * 5;
+  const dueNow = payMode === 'totale' ? total : half;
 
   function onCheckInChange(value: string) {
     setCheckIn(value);
@@ -60,8 +62,9 @@ export default function BookingForm({ property, initial }: Props) {
       p_check_in: checkIn,
       p_check_out: isRestaurant ? addDaysISO(checkIn, 1) : checkOut,
       p_guests: guests,
-      p_payment_method: isRestaurant ? 'espece' : payment,
+      p_payment_method: isRestaurant ? 'espece' : 'cinetpay',
       p_receive_promo: promo,
+      p_pay_mode: payMode,
     });
 
     if (rpcError || !data) {
@@ -73,7 +76,7 @@ export default function BookingForm({ property, initial }: Props) {
     // Paiement en avance : on envoie le client sur la page CinetPay.
     // Si CinetPay n'est pas encore branché (ou en panne), on passe à la confirmation
     // et le propriétaire contacte le client : la réservation n'est jamais perdue.
-    if (!isRestaurant && payment === 'cinetpay') {
+    if (!isRestaurant) {
       try {
         const res = await fetch('/api/payment/cinetpay/init', {
           method: 'POST',
@@ -197,7 +200,7 @@ export default function BookingForm({ property, initial }: Props) {
         </div>
       )}
 
-      {/* Paiement */}
+      {/* Paiement : toujours en ligne via le site (moitié ou total) */}
       {!isRestaurant ? (
         <fieldset className="rounded-2xl bg-white p-4 shadow-sm">
           <legend className="sr-only">Mode de paiement</legend>
@@ -205,14 +208,14 @@ export default function BookingForm({ property, initial }: Props) {
           <div className="space-y-3">
             {[
               {
-                value: 'espece' as const,
-                title: '💵 Payer en espèces sur place',
-                hint: "Vous payez à l'arrivée",
+                value: 'moitie' as const,
+                title: '½ La moitié maintenant',
+                hint: `${formatPrice(half)} en ligne, le reste (${formatPrice(Math.max(total - half, 0))}) sur place`,
               },
               {
-                value: 'cinetpay' as const,
-                title: '📲 Payer en avance avec CinetPay',
-                hint: 'Orange Money, MTN, Moov, Wave, carte',
+                value: 'totale' as const,
+                title: '📲 Tout payer maintenant',
+                hint: `${formatPrice(total)} en ligne, rien à payer sur place`,
               },
             ].map((opt) => (
               <label key={opt.value} className="block cursor-pointer">
@@ -220,8 +223,8 @@ export default function BookingForm({ property, initial }: Props) {
                   type="radio"
                   name="payment"
                   value={opt.value}
-                  checked={payment === opt.value}
-                  onChange={() => setPayment(opt.value)}
+                  checked={payMode === opt.value}
+                  onChange={() => setPayMode(opt.value)}
                   className="peer sr-only"
                 />
                 <span className="block rounded-xl border-2 border-gray-200 p-4 transition peer-checked:border-brand-600 peer-checked:bg-brand-50">
@@ -231,6 +234,10 @@ export default function BookingForm({ property, initial }: Props) {
               </label>
             ))}
           </div>
+          <p className="mt-3 text-xs text-gray-500">
+            Paiement sécurisé : Orange Money, MTN, Moov, Wave ou carte. La réservation est confirmée dès que le
+            paiement est reçu.
+          </p>
         </fieldset>
       ) : (
         <p className="rounded-xl bg-white p-4 text-sm text-gray-700 shadow-sm">
@@ -266,9 +273,7 @@ export default function BookingForm({ property, initial }: Props) {
           ? 'Envoi en cours…'
           : isRestaurant
             ? 'Réserver ma table'
-            : payment === 'cinetpay'
-              ? `Payer ${formatPrice(total)} avec CinetPay`
-              : 'Confirmer la réservation'}
+            : `📲 Payer ${formatPrice(dueNow)} et réserver`}
       </button>
     </form>
   );
