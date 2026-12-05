@@ -4,7 +4,7 @@ import PropertyCard from '@/components/PropertyCard';
 import SearchForm from '@/components/SearchForm';
 import { isPropertyType, REQUEST_TYPES } from '@/lib/categories';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import type { Property } from '@/lib/types';
+import { PUBLIC_PROPERTY_COLUMNS, type Property } from '@/lib/types';
 
 type SearchParams = {
   type?: string;
@@ -20,7 +20,7 @@ async function getProperties(sp: SearchParams): Promise<Property[]> {
 
   let query = supabase
     .from('properties')
-    .select('*, property_images(image_url, is_main)')
+    .select(`${PUBLIC_PROPERTY_COLUMNS}, property_images(image_url, is_main)`)
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 
@@ -70,8 +70,8 @@ export default async function HomePage({
   return (
     <SiteShell>
       {/* Bandeau d'accueil + recherche */}
-      <section className="w-full max-w-full overflow-x-hidden bg-gradient-to-b from-brand-600 to-brand-700 px-4 pb-6 pt-6">
-        <div className="mx-auto w-full min-w-0 max-w-5xl">
+      <section className="bg-gradient-to-b from-brand-600 to-brand-700 px-4 pb-6 pt-6">
+        <div className="mx-auto max-w-5xl">
           <h1 className="mb-1 text-2xl font-extrabold leading-tight text-white sm:text-3xl">
             Tout Odienné,
             <br />
@@ -95,7 +95,7 @@ export default async function HomePage({
       <AppActions />
 
       {/* Résultats */}
-      <section className="mx-auto w-full min-w-0 max-w-5xl overflow-x-hidden px-4 pt-6">
+      <section className="mx-auto max-w-5xl px-4 pt-6">
         <h2 className="mb-4 text-xl font-bold">
           {hasSearch ? 'Résultats de votre recherche' : 'Nos adresses à Odienné'}
           <span className="ml-2 text-sm font-medium text-gray-500">({properties.length})</span>
@@ -124,7 +124,7 @@ export default async function HomePage({
           </div>
         )}
 
-        <div className="grid w-full min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {properties.map((p) => (
             <PropertyCard
               key={p.id}
