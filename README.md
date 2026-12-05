@@ -200,3 +200,14 @@ Pour un **restaurant** ou un service **Livraison** :
 Les commandes non payées restent dans « Non payées » et ne comptent pas. Si un client vous paie directement par Mobile Money, ouvrez la commande et appuyez sur « Moitié reçue » ou « Tout reçu ». **Sans clés CinetPay**, le client ne peut pas payer en ligne : ajoutez-les (voir la rubrique CinetPay plus haut).
 
 **Mise à jour** : ré-exécutez `supabase_complet.sql` dans Supabase, puis remplacez le code sur GitHub (Vercel redéploie seul). Le restaurant d'exemple et « Odienné Livraison Express » reçoivent un menu d'exemple que vous pouvez modifier.
+
+## 💼 Le site est l'intermédiaire unique : commission + espace propriétaire
+
+**Principe** : le client paie **en ligne sur le site** (moitié ou totalité, via CinetPay). Le site garde sa commission et vous reversez le reste au propriétaire. Les numéros des propriétaires ne sont **plus affichés** aux clients : ils ne peuvent contacter que le site.
+
+- **Commission** : 10 % par défaut, modifiable adresse par adresse (champ « Commission » dans Adresses → Modifier). Elle est figée au moment de la réservation.
+- **Admin → Réserv. / Repas** : pour chaque paiement vous voyez la commission, le montant à reverser, un bouton « Transmettre au propriétaire (WhatsApp) » et « Marquer comme reversé ».
+- **Admin → Accueil → 💰 Finances** : total encaissé, commission, et à reverser par adresse (bouton « J'ai tout reversé »).
+- **Admin → Accueil → 🔑 Propriétaires** : créez un accès (email + mot de passe) pour chaque propriétaire. Il se connecte sur `votresite.vercel.app/proprietaire` et voit **seulement** les réservations/commandes payées de son adresse (nom et téléphone du client, reste à encaisser sur place). Les restaurants peuvent faire avancer les commandes (je prépare → en livraison → livrée).
+- **À faire** : ré-exécuter `supabase_complet.sql` dans Supabase, et ajouter dans Vercel la variable `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → clé « service_role », type Secret), puis Redeploy.
+- **Limite** : les catégories sans paiement en ligne (pressing, supermarché, terrain, servante, maison, réservation de table) restent des demandes sans commission automatique.
