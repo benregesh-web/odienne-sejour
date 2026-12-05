@@ -22,8 +22,13 @@ export type Property = {
   amenities: string[];
   delivery_enabled: boolean;
   delivery_fee: number;
+  commission_rate?: number;
   property_images?: PropertyImage[];
 };
+
+// Colonnes visibles par le public : le téléphone du propriétaire et la commission restent privés
+export const PUBLIC_PROPERTY_COLUMNS =
+  'id, title, type, description, price_per_night, price_unit, address, max_guests, amenities, is_active, delivery_enabled, delivery_fee, created_at';
 
 export type MenuItem = {
   id: string;
