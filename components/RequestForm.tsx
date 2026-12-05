@@ -8,7 +8,7 @@ import type { PropertyType } from '@/lib/types';
 import { normalizePhone, waLink } from '@/lib/whatsapp';
 
 type Props = {
-  property: { id: string; title: string; type: PropertyType; phone: string | null };
+  property: { id: string; title: string; type: PropertyType };
 };
 
 // Demande pour un pressing, supermarché, terrain, agence servante ou agence maison.
@@ -47,8 +47,9 @@ export default function RequestForm({ property }: Props) {
   }
 
   if (sent) {
+    // Contact du site (jamais celui du propriétaire)
     const wa = waLink(
-      property.phone,
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
       `Bonjour, je suis ${sent.name}. ${cat.cta} : ${sent.text} (${property.title}, via Odienné Séjour)`
     );
     return (
@@ -57,8 +58,8 @@ export default function RequestForm({ property }: Props) {
           <p className="text-6xl">✅</p>
           <h2 className="mt-3 text-2xl font-extrabold">Demande envoyée</h2>
           <p className="mt-2 text-gray-600">
-            Merci {sent.name.split(' ')[0]} ! {property.title} a bien reçu votre demande et vous
-            répond très vite sur votre téléphone.
+            Merci {sent.name.split(' ')[0]} ! Odienné Séjour a bien reçu votre demande et
+            vous répond très vite sur votre téléphone.
           </p>
         </div>
         {wa && (
@@ -68,7 +69,7 @@ export default function RequestForm({ property }: Props) {
             rel="noopener noreferrer"
             className="flex h-14 items-center justify-center rounded-xl bg-green-600 text-base font-bold text-white shadow active:bg-green-700"
           >
-            💬 Écrire aussi sur WhatsApp
+            💬 Écrire à Odienné Séjour sur WhatsApp
           </a>
         )}
         <Link
