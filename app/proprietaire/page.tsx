@@ -8,7 +8,7 @@ import { btn, cardCls, inputCls, labelCls } from '@/lib/ui';
 type Booking = {
   id: string; client_name: string; client_phone: string; check_in: string; check_out: string; guests: number;
   total_price: number; paid_amount: number; commission_rate: number; status: string; payment_status: string;
-  owner_paid_at: string | null; properties: { title: string; type: string } | null;
+  owner_paid_at: string | null; room_name: string | null; properties: { title: string; type: string } | null;
 };
 type Order = {
   id: string; client_name: string; client_phone: string; delivery_address: string; note: string | null;
@@ -184,6 +184,7 @@ export default function OwnerPage() {
           return (
             <div key={b.id} className={`${cardCls} space-y-1`}>
               <p className="font-bold">{b.properties?.title}</p>
+              {b.room_name && <p className="text-sm font-bold text-brand-700">🛏️ {b.room_name}</p>}
               <p className="text-sm">📆 {formatDateFR(b.check_in)} → {formatDateFR(b.check_out)} · 👥 {b.guests}</p>
               <p className="text-sm">👤 {b.client_name} · <a className="font-bold text-brand-700" href={`tel:${tel(b.client_phone)}`}>{b.client_phone}</a></p>
               <p className="text-sm text-green-700">Payé en ligne : <b>{formatPrice(b.paid_amount)}</b></p>
