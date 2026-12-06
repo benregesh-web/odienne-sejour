@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import OrderForm from '@/components/OrderForm';
-import { CATEGORIES } from '@/lib/categories';
+import { CATEGORIES, catalogOf } from '@/lib/categories';
 import { UUID_RE } from '@/lib/format';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { MenuItem, PropertyType } from '@/lib/types';
 
-export const metadata = { title: 'Commander à manger — Odienné Séjour' };
+export const metadata = { title: 'Commander en livraison — Odienné Séjour' };
 
 export default async function OrderPage({
   searchParams,
@@ -62,12 +62,17 @@ export default async function OrderPage({
         ← Retour à la fiche
       </Link>
       <div className="mb-5 mt-3">
-        <h1 className="text-2xl font-extrabold leading-tight">🛵 Commander à manger</h1>
+        <h1 className="text-2xl font-extrabold leading-tight">{catalogOf(property.type as PropertyType).order}</h1>
         <p className="text-gray-600">{property.title} · livraison à domicile, bureau ou chantier</p>
       </div>
       <OrderForm
         property={{ id: property.id, title: property.title, delivery_fee: property.delivery_fee }}
         menu={menu}
+        words={{
+          pick: catalogOf(property.type as PropertyType).pick,
+          item: catalogOf(property.type as PropertyType).item,
+          items: catalogOf(property.type as PropertyType).items,
+        }}
       />
     </div>
   );
