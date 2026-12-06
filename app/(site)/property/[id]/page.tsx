@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ContactForm from '@/components/ContactForm';
+import Gallery from '@/components/Gallery';
 import Price from '@/components/Price';
 import { CATEGORIES } from '@/lib/categories';
 import { formatPrice, UUID_RE } from '@/lib/format';
@@ -137,28 +138,16 @@ export default async function PropertyPage({
       {/* Galerie : défilement tactile, sans JavaScript */}
       <section className="relative bg-gray-200">
         {images.length > 0 ? (
-          <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {images.map((img, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={img.image_url}
-                src={img.image_url}
-                alt={`${property.title} - photo ${i + 1}`}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                className="h-64 w-full shrink-0 snap-center object-cover sm:h-96"
-              />
-            ))}
-          </div>
+          <Gallery
+            images={images.map((i) => i.image_url)}
+            alt={property.title}
+            heightClass="h-64 sm:h-96"
+            badgeClass="bottom-3 right-3"
+          />
         ) : (
           <div className="flex h-64 w-full items-center justify-center bg-gradient-to-br from-brand-100 to-orange-100 text-7xl sm:h-96">
             {TYPE_EMOJI[property.type]}
           </div>
-        )}
-        {images.length > 1 && (
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
-            {images.length} photos · glissez ➜
-          </span>
         )}
         <Link
           href="/"
@@ -232,26 +221,7 @@ export default async function PropertyPage({
                 return (
                   <li key={r.id} className="overflow-hidden rounded-2xl bg-white shadow-md">
                     {rimgs.length > 0 ? (
-                      <div className="relative">
-                        <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                          {rimgs.map((img, i) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              key={img.image_url}
-                              src={img.image_url}
-                              alt={`${r.name} - photo ${i + 1}`}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-48 w-full shrink-0 snap-center object-cover"
-                            />
-                          ))}
-                        </div>
-                        {rimgs.length > 1 && (
-                          <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
-                            {rimgs.length} photos · glissez ➜
-                          </span>
-                        )}
-                      </div>
+                      <Gallery images={rimgs.map((i) => i.image_url)} alt={r.name} heightClass="h-48" />
                     ) : (
                       <div className="flex h-28 items-center justify-center bg-gradient-to-br from-brand-100 to-orange-100 text-5xl">
                         🛏️
