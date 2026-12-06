@@ -304,9 +304,9 @@ export default function PropertyForm({ property }: { property?: Property }) {
               className="mt-0.5 h-6 w-6 shrink-0 accent-green-600"
             />
             <span className="text-sm">
-              <span className="font-semibold">Accepter les commandes de repas à livrer</span>
+              <span className="font-semibold">Accepter les commandes à livrer</span>
               <span className="block text-gray-500">
-                Le menu et les prix par plat se remplissent sur la fiche, après l&apos;enregistrement. Le client
+                Les articles et leurs prix (menu, tarifs, produits) se remplissent sur la fiche, après l&apos;enregistrement. Le client
                 paie la moitié ou la totalité en ligne : sa commande n&apos;est prise en compte qu&apos;après ce paiement.
               </span>
             </span>
