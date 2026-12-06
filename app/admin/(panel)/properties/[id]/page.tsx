@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import MediaManager from '@/components/admin/MediaManager';
 import MenuManager from '@/components/admin/MenuManager';
+import RoomManager from '@/components/admin/RoomManager';
 import { CATEGORIES } from '@/lib/categories';
 import PropertyForm from '@/components/admin/PropertyForm';
 import { adminDb, removeFromStorage } from '@/lib/supabase-browser';
@@ -42,13 +43,15 @@ export default function EditPropertyPage() {
     setDeleting(true);
 
     // On note les fichiers avant de supprimer la ligne
-    const [imgs, vids] = await Promise.all([
+    const [imgs, vids, roomImgs] = await Promise.all([
       adminDb.from('property_images').select('image_url').eq('property_id', id),
       adminDb.from('property_videos').select('video_url').eq('property_id', id),
+      adminDb.from('room_images').select('image_url, rooms!inner(property_id)').eq('rooms.property_id', id),
     ]);
     const urls = [
       ...((imgs.data as { image_url: string }[] | null) ?? []).map((x) => x.image_url),
       ...((vids.data as { video_url: string }[] | null) ?? []).map((x) => x.video_url),
+      ...((roomImgs.data as { image_url: string }[] | null) ?? []).map((x) => x.image_url),
     ];
 
     const { error: delError } = await adminDb.from('properties').delete().eq('id', id);
@@ -88,6 +91,7 @@ export default function EditPropertyPage() {
       <h1 className="text-2xl font-extrabold">{property.title}</h1>
 
       <PropertyForm property={property} />
+      {CATEGORIES[property.type]?.mode === 'stay' && <RoomManager propertyId={property.id} />}
       {CATEGORIES[property.type]?.hasMenu && <MenuManager propertyId={property.id} />}
       <MediaManager propertyId={property.id} />
 
