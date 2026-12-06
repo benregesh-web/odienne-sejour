@@ -9,7 +9,7 @@ const TABS = [
   { href: '/admin/dashboard', label: 'Accueil', icon: '📊', badge: null },
   { href: '/admin/properties', label: 'Adresses', icon: '🏨', badge: null },
   { href: '/admin/bookings', label: 'Réserv.', icon: '📅', badge: 'bookings' as const },
-  { href: '/admin/orders', label: 'Repas', icon: '🛵', badge: 'orders' as const },
+  { href: '/admin/orders', label: 'Livraisons', icon: '🛵', badge: 'orders' as const },
   { href: '/admin/messages', label: 'Messages', icon: '💬', badge: 'messages' as const },
   { href: '/admin/promotions', label: 'Promos', icon: '📣', badge: null },
   { href: '/admin/whatsapp', label: 'WhatsApp', icon: '🟢', badge: null },
