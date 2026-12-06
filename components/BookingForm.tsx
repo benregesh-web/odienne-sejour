@@ -13,6 +13,7 @@ type Props = {
     type: PropertyType;
     price_per_night: number;
     max_guests: number;
+    room_id?: string | null;
   };
   initial: { checkIn: string; checkOut: string; guests: number };
 };
@@ -65,6 +66,7 @@ export default function BookingForm({ property, initial }: Props) {
       p_payment_method: isRestaurant ? 'espece' : 'cinetpay',
       p_receive_promo: promo,
       p_pay_mode: payMode,
+      p_room_id: property.room_id ?? null,
     });
 
     if (rpcError || !data) {
