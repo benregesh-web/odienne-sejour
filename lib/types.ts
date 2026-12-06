@@ -26,6 +26,21 @@ export type Property = {
   property_images?: PropertyImage[];
 };
 
+export type RoomImage = { id?: string; image_url: string; is_main: boolean };
+
+// Une chambre d'hôtel / une résidence louable (prix et photos propres)
+export type Room = {
+  id: string;
+  property_id: string;
+  name: string;
+  description: string | null;
+  price_per_night: number;
+  max_guests: number;
+  quantity: number;
+  is_active: boolean;
+  room_images?: RoomImage[];
+};
+
 // Colonnes visibles par le public : le téléphone du propriétaire et la commission restent privés
 export const PUBLIC_PROPERTY_COLUMNS =
   'id, title, type, description, price_per_night, price_unit, address, max_guests, amenities, is_active, delivery_enabled, delivery_fee, created_at';
