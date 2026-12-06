@@ -13,10 +13,13 @@ import {
   type Property,
   type PropertyVideo,
   type Review,
+  type Room,
 } from '@/lib/types';
 import { waLink } from '@/lib/whatsapp';
 
 type SearchParams = { check_in?: string; check_out?: string; guests?: string };
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function PropertyPage({
   params,
@@ -66,6 +69,36 @@ export default async function PropertyPage({
   const orderable = menu.length > 0;
   const orderHref = `/commander?property=${property.id}`;
 
+  // Chambres (hôtels et résidences) : prix, photos et disponibilité de chacune
+  let rooms: Room[] = [];
+  let fullRoomIds: string[] = [];
+  if (cat.mode === 'stay') {
+    const { data: roomData } = await supabase
+      .from('rooms')
+      .select('id, property_id, name, description, price_per_night, max_guests, quantity, is_active, room_images(image_url, is_main)')
+      .eq('property_id', property.id)
+      .eq('is_active', true)
+      .order('price_per_night', { ascending: true });
+    rooms = (roomData as unknown as Room[] | null) ?? [];
+
+    if (rooms.length > 0 && sp.check_in && sp.check_out && DATE_RE.test(sp.check_in) && DATE_RE.test(sp.check_out) && sp.check_out > sp.check_in) {
+      const { data: full } = await supabase.rpc('unavailable_room_ids', {
+        p_check_in: sp.check_in,
+        p_check_out: sp.check_out,
+      });
+      fullRoomIds = ((full as string[] | null) ?? []).filter(Boolean);
+    }
+  }
+  const hasRooms = rooms.length > 0;
+
+  function roomHref(roomId: string) {
+    const q = new URLSearchParams({ property: property!.id, room: roomId });
+    if (sp.check_in) q.set('check_in', sp.check_in);
+    if (sp.check_out) q.set('check_out', sp.check_out);
+    if (sp.guests) q.set('guests', sp.guests);
+    return `/booking?${q.toString()}`;
+  }
+
   const videos = (videosRes.data as PropertyVideo[] | null) ?? [];
   const reviews = (reviewsRes.data as Review[] | null) ?? [];
   const average = reviews.length
@@ -86,11 +119,12 @@ export default async function PropertyPage({
     if (sp.check_out) bookingParams.set('check_out', sp.check_out);
     if (sp.guests) bookingParams.set('guests', sp.guests);
   }
-  const bookingHref =
-    isRequest && orderable
+  const bookingHref = hasRooms
+    ? '#chambres'
+    : isRequest && orderable
       ? orderHref
       : `${isRequest ? '/demande' : '/booking'}?${bookingParams.toString()}`;
-  const ctaLabel = isRequest && orderable ? '🛵 Commander à manger' : cat.cta;
+  const ctaLabel = hasRooms ? '🛏️ Choisir une chambre' : isRequest && orderable ? '🛵 Commander à manger' : cat.cta;
 
   // Le contact du propriétaire n'est jamais affiché : on écrit au WhatsApp du site
   const contact = waLink(
@@ -143,7 +177,7 @@ export default async function PropertyPage({
           <h1 className="text-2xl font-extrabold leading-tight">{property.title}</h1>
           {property.address && <p className="text-gray-600">📍 {property.address}</p>}
           <p className="text-sm text-gray-600">
-            {!isRequest && (
+            {!isRequest && !hasRooms && (
               <span>
                 👥 Jusqu&apos;à {property.max_guests} personne{property.max_guests > 1 ? 's' : ''}
               </span>
@@ -179,6 +213,78 @@ export default async function PropertyPage({
                   ✓ {a}
                 </li>
               ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Chambres : le client voit tous les prix et choisit */}
+        {hasRooms && (
+          <section id="chambres" className="scroll-mt-4">
+            <h2 className="mb-1 text-lg font-bold">🛏️ Nos chambres ({rooms.length})</h2>
+            <p className="mb-3 text-sm text-gray-600">
+              Choisissez votre chambre
+              {sp.check_in && sp.check_out ? ' : la disponibilité est calculée pour vos dates.' : ', puis vos dates.'}
+            </p>
+            <ul className="space-y-4">
+              {rooms.map((r) => {
+                const rimgs = [...(r.room_images ?? [])].sort((a, b) => Number(b.is_main) - Number(a.is_main));
+                const full = fullRoomIds.includes(r.id);
+                return (
+                  <li key={r.id} className="overflow-hidden rounded-2xl bg-white shadow-md">
+                    {rimgs.length > 0 ? (
+                      <div className="relative">
+                        <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {rimgs.map((img, i) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              key={img.image_url}
+                              src={img.image_url}
+                              alt={`${r.name} - photo ${i + 1}`}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-48 w-full shrink-0 snap-center object-cover"
+                            />
+                          ))}
+                        </div>
+                        {rimgs.length > 1 && (
+                          <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
+                            {rimgs.length} photos · glissez ➜
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex h-28 items-center justify-center bg-gradient-to-br from-brand-100 to-orange-100 text-5xl">
+                        🛏️
+                      </div>
+                    )}
+                    <div className="space-y-2 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="text-lg font-extrabold leading-tight">{r.name}</h3>
+                        <p className="shrink-0 text-right leading-tight">
+                          <span className="text-xl font-extrabold text-brand-700">{formatPrice(r.price_per_night)}</span>
+                          <span className="block text-xs text-gray-500">/ nuit</span>
+                        </p>
+                      </div>
+                      <p className="text-sm text-gray-600">
+                        👥 Jusqu&apos;à {r.max_guests} personne{r.max_guests > 1 ? 's' : ''}
+                      </p>
+                      {r.description && <p className="whitespace-pre-line text-sm text-gray-700">{r.description}</p>}
+                      {full ? (
+                        <p className="flex h-12 items-center justify-center rounded-xl bg-gray-100 font-bold text-gray-500">
+                          Complète à ces dates
+                        </p>
+                      ) : (
+                        <Link
+                          href={roomHref(r.id)}
+                          className="flex h-12 items-center justify-center rounded-xl bg-accent-500 font-bold text-white shadow active:bg-accent-600"
+                        >
+                          Réserver cette chambre
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
