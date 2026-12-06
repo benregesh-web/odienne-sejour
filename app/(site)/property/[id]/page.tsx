@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import ContactForm from '@/components/ContactForm';
 import Gallery from '@/components/Gallery';
 import Price from '@/components/Price';
-import { CATEGORIES } from '@/lib/categories';
+import { CATEGORIES, catalogOf } from '@/lib/categories';
 import { formatPrice, UUID_RE } from '@/lib/format';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
@@ -54,6 +54,7 @@ export default async function PropertyPage({
   if (!property) notFound();
 
   const cat = CATEGORIES[property.type];
+  const catalog = catalogOf(property.type);
 
   // Menu et commande à livrer (restaurants et services de livraison)
   const menu: MenuItem[] =
@@ -125,7 +126,7 @@ export default async function PropertyPage({
     : isRequest && orderable
       ? orderHref
       : `${isRequest ? '/demande' : '/booking'}?${bookingParams.toString()}`;
-  const ctaLabel = hasRooms ? '🛏️ Choisir une chambre' : isRequest && orderable ? '🛵 Commander à manger' : cat.cta;
+  const ctaLabel = hasRooms ? '🛏️ Choisir une chambre' : isRequest && orderable ? catalog.order : cat.cta;
 
   // Le contact du propriétaire n'est jamais affiché : on écrit au WhatsApp du site
   const contact = waLink(
@@ -262,7 +263,7 @@ export default async function PropertyPage({
         {/* Menu et commande en livraison */}
         {orderable && (
           <section>
-            <h2 className="mb-2 text-lg font-bold">🍽️ Menu</h2>
+            <h2 className="mb-2 text-lg font-bold">{catalog.title}</h2>
             <ul className="divide-y divide-gray-100 rounded-2xl bg-white px-4 shadow-sm">
               {menu.map((m) => (
                 <li key={m.id} className="flex items-start justify-between gap-3 py-3">
@@ -284,7 +285,7 @@ export default async function PropertyPage({
                 href={orderHref}
                 className="mt-3 flex h-12 items-center justify-center rounded-xl bg-accent-500 font-bold text-white shadow active:bg-accent-600"
               >
-                🛵 Commander en livraison
+                {catalog.orderCta}
               </Link>
             )}
           </section>
