@@ -51,7 +51,7 @@ export default async function OrderDonePage({ searchParams }: { searchParams: Pr
 
   const wa = waLink(
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-    `Bonjour, je suis ${order.client_name}. Ma commande de repas (réf. ${ref}) à livrer à : ${order.delivery_address}.`
+    `Bonjour, je suis ${order.client_name}. Ma commande à livrer (réf. ${ref}) à livrer à : ${order.delivery_address}.`
   );
 
   return (
