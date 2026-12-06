@@ -92,7 +92,7 @@ export default function EditPropertyPage() {
 
       <PropertyForm property={property} />
       {CATEGORIES[property.type]?.mode === 'stay' && <RoomManager propertyId={property.id} />}
-      {CATEGORIES[property.type]?.hasMenu && <MenuManager propertyId={property.id} />}
+      {CATEGORIES[property.type]?.hasMenu && <MenuManager propertyId={property.id} type={property.type} />}
       <MediaManager propertyId={property.id} />
 
       <section className="space-y-2 rounded-2xl border-2 border-red-100 p-4">
