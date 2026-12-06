@@ -8,6 +8,7 @@ import { TYPE_EMOJI, type PropertyType } from '@/lib/types';
 
 type SearchParams = {
   property?: string;
+  room?: string;
   check_in?: string;
   check_out?: string;
   guests?: string;
@@ -59,6 +60,22 @@ export default async function BookingPage({
 
   const guests = Number.parseInt(sp.guests ?? '', 10);
 
+  // Hôtels et résidences avec chambres : il faut en avoir choisi une
+  let room: { id: string; name: string; price_per_night: number; max_guests: number } | null = null;
+  if (type === 'hotel' || type === 'residence') {
+    const { data: roomRows } = await supabase
+      .from('rooms')
+      .select('id, name, price_per_night, max_guests')
+      .eq('property_id', property.id)
+      .eq('is_active', true);
+    const list = (roomRows as { id: string; name: string; price_per_night: number; max_guests: number }[] | null) ?? [];
+    if (list.length > 0) {
+      room = list.find((r) => r.id === sp.room) ?? null;
+      if (!room) redirect(`/property/${property.id}#chambres`);
+    }
+  }
+  const unitPrice = room ? room.price_per_night : property.price_per_night;
+
   return (
     <div className="mx-auto max-w-xl px-4 py-5">
       <Link href={`/property/${property.id}`} className="text-sm font-semibold text-brand-700">
@@ -72,10 +89,15 @@ export default async function BookingPage({
         <p className="mt-1 text-gray-600">
           {TYPE_EMOJI[type]} {property.title} ·{' '}
           <span className="font-semibold text-brand-700">
-            {formatPrice(property.price_per_night)}
+            {formatPrice(unitPrice)}
             {type !== 'restaurant' && ' / nuit'}
           </span>
         </p>
+        {room && (
+          <p className="mt-1 inline-block rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-700">
+            🛏️ {room.name}
+          </p>
+        )}
       </div>
 
       <BookingForm
@@ -83,8 +105,9 @@ export default async function BookingPage({
           id: property.id,
           title: property.title,
           type,
-          price_per_night: property.price_per_night,
-          max_guests: property.max_guests,
+          price_per_night: unitPrice,
+          max_guests: room ? room.max_guests : property.max_guests,
+          room_id: room?.id ?? null,
         }}
         initial={{
           checkIn: sp.check_in && DATE_RE.test(sp.check_in) ? sp.check_in : '',
