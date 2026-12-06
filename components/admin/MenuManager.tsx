@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminDb } from '@/lib/supabase-browser';
 import { formatPrice } from '@/lib/format';
-import type { MenuItem } from '@/lib/types';
+import { catalogOf } from '@/lib/categories';
+import type { MenuItem, PropertyType } from '@/lib/types';
 import { btn, cardCls, inputCls, labelCls } from '@/lib/ui';
 
 // Menu d'un restaurant / service de livraison : un plat = un nom + un prix.
-export default function MenuManager({ propertyId }: { propertyId: string }) {
+export default function MenuManager({ propertyId, type }: { propertyId: string; type: PropertyType }) {
+  const w = catalogOf(type);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export default function MenuManager({ propertyId }: { propertyId: string }) {
     e.preventDefault();
     setError('');
     const value = Number.parseInt(price.replace(/\D/g, ''), 10);
-    if (!name.trim()) return setError('Indiquez le nom du plat.');
+    if (!name.trim()) return setError(`Indiquez le nom du ${w.item}.`);
     if (!Number.isFinite(value) || value <= 0 || value % 5 !== 0) {
       return setError('Le prix doit être un multiple de 5 (ex : 2500, 3500).');
     }
@@ -70,7 +72,7 @@ export default function MenuManager({ propertyId }: { propertyId: string }) {
   }
 
   async function remove(item: MenuItem) {
-    if (!window.confirm(`Supprimer « ${item.name} » du menu ?`)) return;
+    if (!window.confirm(`Supprimer « ${item.name} » du catalogue ?`)) return;
     const { error: err } = await adminDb.from('menu_items').delete().eq('id', item.id);
     if (err) return setError(err.message);
     setItems((l) => l.filter((x) => x.id !== item.id));
@@ -79,15 +81,15 @@ export default function MenuManager({ propertyId }: { propertyId: string }) {
   return (
     <section className={`${cardCls} space-y-4`}>
       <div>
-        <h2 className="text-lg font-bold">🍽️ Menu et prix par plat</h2>
+        <h2 className="text-lg font-bold">{w.adminTitle}</h2>
         <p className="text-sm text-gray-500">
-          Les clients choisissent ces plats pour commander. « Épuisé » cache un plat sans le supprimer.
+          Les clients choisissent ces {w.items} pour commander. « Épuisé » cache un {w.item} sans le supprimer.
         </p>
       </div>
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">⚠️ {error}</p>}
       {loading && <p className="text-gray-500">Chargement…</p>}
-      {!loading && items.length === 0 && <p className="text-sm text-gray-500">Aucun plat. Ajoutez-en ci-dessous.</p>}
+      {!loading && items.length === 0 && <p className="text-sm text-gray-500">Aucun {w.item}. Ajoutez-en ci-dessous.</p>}
 
       <ul className="divide-y divide-gray-100">
         {items.map((item) => (
@@ -111,9 +113,9 @@ export default function MenuManager({ propertyId }: { propertyId: string }) {
       </ul>
 
       <form onSubmit={add} className="space-y-3 border-t pt-4">
-        <h3 className="font-bold">Ajouter un plat</h3>
+        <h3 className="font-bold">Ajouter un {w.item}</h3>
         <label className="block">
-          <span className={labelCls}>Nom du plat</span>
+          <span className={labelCls}>Nom du {w.item}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex : Poulet braisé + attiéké" className={inputCls} />
         </label>
         <label className="block">
@@ -125,7 +127,7 @@ export default function MenuManager({ propertyId }: { propertyId: string }) {
           <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex : demi-poulet, oignons, piment" className={inputCls} />
         </label>
         <button type="submit" disabled={busy} className={`${btn('orange')} w-full`}>
-          {busy ? 'Ajout…' : '➕ Ajouter au menu'}
+          {busy ? 'Ajout…' : '➕ Ajouter'}
         </button>
       </form>
     </section>
