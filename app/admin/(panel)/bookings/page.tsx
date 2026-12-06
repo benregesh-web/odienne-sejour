@@ -23,6 +23,7 @@ type Booking = {
   amount_due_now: number;
   paid_amount: number;
   owner_paid_at: string | null;
+  room_name: string | null;
   properties: { title: string; type: string; phone: string | null } | null;
 };
 
@@ -93,7 +94,7 @@ export default function BookingsPage() {
     const rest = b.total_price - b.paid_amount;
     return waLink(
       b.properties?.phone,
-      `Nouvelle réservation Odienné Séjour ✅\n${b.properties?.title ?? ''}\nClient : ${b.client_name} (${formatPhone(b.client_phone)})\nDates : ${formatDateFR(b.check_in)} → ${formatDateFR(b.check_out)}\n${b.guests} personne(s)\nDéjà payé en ligne : ${formatPrice(b.paid_amount)}${rest > 0 ? `\nReste à encaisser à l'arrivée : ${formatPrice(rest)}` : ''}\nRéf. ${b.id.slice(0, 8).toUpperCase()}`
+      `Nouvelle réservation Odienné Séjour ✅\n${b.properties?.title ?? ''}${b.room_name ? ` - ${b.room_name}` : ''}\nClient : ${b.client_name} (${formatPhone(b.client_phone)})\nDates : ${formatDateFR(b.check_in)} → ${formatDateFR(b.check_out)}\n${b.guests} personne(s)\nDéjà payé en ligne : ${formatPrice(b.paid_amount)}${rest > 0 ? `\nReste à encaisser à l'arrivée : ${formatPrice(rest)}` : ''}\nRéf. ${b.id.slice(0, 8).toUpperCase()}`
     );
   }
 
@@ -178,6 +179,7 @@ export default function BookingsPage() {
 
               <div className="space-y-1 text-sm text-gray-700">
                 <p className="font-semibold">{b.properties?.title ?? 'Adresse supprimée'}</p>
+                {b.room_name && <p className="text-sm font-bold text-brand-700">🛏️ {b.room_name}</p>}
                 <p>
                   📅 {isRestaurant
                     ? formatDateFR(b.check_in)
