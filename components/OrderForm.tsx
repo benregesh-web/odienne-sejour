@@ -8,6 +8,7 @@ import type { MenuItem } from '@/lib/types';
 type Props = {
   property: { id: string; title: string; delivery_fee: number };
   menu: MenuItem[];
+  words?: { pick: string; item: string; items: string };
 };
 
 const field =
@@ -15,7 +16,7 @@ const field =
 
 // Commande de repas à livrer : le client choisit ses plats, puis paie 50 % ou 100 %
 // avec CinetPay. La commande n'est prise en compte qu'après ce paiement.
-export default function OrderForm({ property, menu }: Props) {
+export default function OrderForm({ property, menu, words = { pick: 'Choisissez vos plats', item: 'plat', items: 'plats' } }: Props) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -51,7 +52,7 @@ export default function OrderForm({ property, menu }: Props) {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (count < 1) return setError('Choisissez au moins un plat.');
+    if (count < 1) return setError(`Choisissez au moins un ${words.item}.`);
 
     const items = menu.filter((m) => (qty[m.id] ?? 0) > 0).map((m) => ({ id: m.id, qty: qty[m.id] }));
 
@@ -95,7 +96,7 @@ export default function OrderForm({ property, menu }: Props) {
     <form onSubmit={onSubmit} className="space-y-4 pb-6">
       {/* Menu */}
       <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 text-lg font-bold">1. Choisissez vos plats</h2>
+        <h2 className="mb-3 text-lg font-bold">1. {words.pick}</h2>
         <ul className="divide-y divide-gray-100">
           {menu.map((item) => {
             const q = qty[item.id] ?? 0;
@@ -184,7 +185,7 @@ export default function OrderForm({ property, menu }: Props) {
 
       {/* Récapitulatif */}
       <div className="space-y-1 rounded-2xl bg-white p-4 text-sm shadow-sm">
-        <div className="flex justify-between"><span className="text-gray-500">Plats ({count})</span><b>{formatPrice(subtotal)}</b></div>
+        <div className="flex justify-between"><span className="text-gray-500 capitalize">{words.items} ({count})</span><b>{formatPrice(subtotal)}</b></div>
         <div className="flex justify-between"><span className="text-gray-500">Livraison</span><b>{property.delivery_fee > 0 ? formatPrice(property.delivery_fee) : 'Offerte'}</b></div>
         <div className="flex justify-between border-t pt-2 text-base"><span className="font-bold">Total</span><b className="text-brand-700">{formatPrice(total)}</b></div>
         <div className="flex justify-between"><span className="text-gray-500">À payer maintenant</span><b>{formatPrice(dueNow)}</b></div>
