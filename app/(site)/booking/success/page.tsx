@@ -22,6 +22,7 @@ type Summary = {
   pay_mode: 'moitie' | 'totale';
   amount_due_now: number;
   paid_amount: number;
+  room_name: string | null;
 };
 
 export default async function SuccessPage({
@@ -46,7 +47,7 @@ export default async function SuccessPage({
         process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
         isRestaurant
           ? `Bonjour, je suis ${booking.client_name}. J'ai réservé une table pour ${booking.guests} personne(s) le ${formatDateFR(booking.check_in)} chez ${booking.title} (réf. ${booking.id.slice(0, 8)}).`
-          : `Bonjour, je suis ${booking.client_name}. J'ai réservé ${booking.title} du ${formatDateFR(booking.check_in)} au ${formatDateFR(booking.check_out)} pour ${booking.guests} personne(s) (réf. ${booking.id.slice(0, 8)}).`
+          : `Bonjour, je suis ${booking.client_name}. J'ai réservé ${booking.room_name ? `${booking.room_name} à ` : ''}${booking.title} du ${formatDateFR(booking.check_in)} au ${formatDateFR(booking.check_out)} pour ${booking.guests} personne(s) (réf. ${booking.id.slice(0, 8)}).`
       )
     : null;
 
@@ -74,6 +75,7 @@ export default async function SuccessPage({
           <h2 className="text-lg font-bold">Récapitulatif</h2>
           <dl className="space-y-2 text-sm">
             <Row label="Établissement" value={booking.title} />
+            {booking.room_name && <Row label="Chambre" value={booking.room_name} />}
             {booking.address && <Row label="Adresse" value={booking.address} />}
             {isRestaurant ? (
               <Row label="Date" value={formatDateFR(booking.check_in)} />
