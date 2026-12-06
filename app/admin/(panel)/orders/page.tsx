@@ -137,7 +137,7 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">Commandes de repas</h1>
+      <h1 className="text-2xl font-extrabold">Commandes à livrer</h1>
       <p className="text-sm text-gray-500">
         Une commande apparaît dans « À traiter » seulement quand le client a payé la moitié ou la totalité.
       </p>
