@@ -22,6 +22,28 @@ export type PropertyType =
 export type PriceUnit = 'nuit' | 'mois' | 'vente' | 'a_partir' | 'sur_demande' | 'aucun';
 export type Mode = 'stay' | 'table' | 'request';
 
+// Vocabulaire du catalogue d'articles (menu, tarifs, produits) selon la catégorie
+export type Catalog = {
+  title: string; // titre de la section sur la fiche
+  adminTitle: string; // titre de la section dans l'admin
+  item: string; // un article : plat, produit...
+  items: string; // des articles
+  pick: string; // titre de l'étape dans le formulaire de commande
+  order: string; // titre de la page de commande
+  orderCta: string; // bouton de la fiche
+};
+
+// Catalogue par défaut : toute future catégorie avec hasMenu: true marche sans autre réglage
+export const DEFAULT_CATALOG: Catalog = {
+  title: '🛍️ Articles et prix',
+  adminTitle: '🛍️ Articles et prix',
+  item: 'article',
+  items: 'articles',
+  pick: 'Choisissez vos articles',
+  order: '🛵 Commander en livraison',
+  orderCta: '🛵 Commander en livraison',
+};
+
 export type Category = {
   label: string; // nom complet (badges, fiches)
   short: string; // nom court (boutons de recherche)
@@ -32,7 +54,8 @@ export type Category = {
   placeholder: string; // exemple dans le formulaire de demande
   amenitiesTitle: string;
   amenities: string[]; // cases à cocher proposées dans l'admin
-  hasMenu?: boolean; // peut avoir un menu avec prix par plat et recevoir des commandes à livrer
+  hasMenu?: boolean; // peut avoir un catalogue d'articles avec prix et recevoir des commandes à livrer
+  catalog?: Catalog; // vocabulaire du catalogue (sinon DEFAULT_CATALOG)
   askAddress?: string; // si présent : le formulaire demande aussi le lieu (ex. livraison)
 };
 
@@ -71,6 +94,15 @@ export const CATEGORIES: Record<PropertyType, Category> = {
     emoji: '🍛',
     mode: 'table',
     hasMenu: true,
+    catalog: {
+      title: '🍽️ Menu',
+      adminTitle: '🍽️ Menu et prix par plat',
+      item: 'plat',
+      items: 'plats',
+      pick: 'Choisissez vos plats',
+      order: '🛵 Commander à manger',
+      orderCta: '🛵 Commander en livraison',
+    },
     unit: 'a_partir',
     cta: 'Réserver une table',
     placeholder: '',
@@ -85,6 +117,16 @@ export const CATEGORIES: Record<PropertyType, Category> = {
     short: 'Pressing',
     emoji: '🧺',
     mode: 'request',
+    hasMenu: true,
+    catalog: {
+      title: '🧺 Tarifs',
+      adminTitle: '🧺 Articles et tarifs',
+      item: 'article',
+      items: 'articles',
+      pick: 'Choisissez vos articles',
+      order: '🛵 Commander avec livraison',
+      orderCta: '🛵 Commander avec livraison',
+    },
     unit: 'a_partir',
     cta: 'Demander le service',
     placeholder: 'Ex : 5 chemises et 2 pantalons à repasser, à récupérer chez moi.',
@@ -99,6 +141,16 @@ export const CATEGORIES: Record<PropertyType, Category> = {
     short: 'Supermarché',
     emoji: '🛒',
     mode: 'request',
+    hasMenu: true,
+    catalog: {
+      title: '🛒 Produits',
+      adminTitle: '🛒 Produits et prix',
+      item: 'produit',
+      items: 'produits',
+      pick: 'Choisissez vos produits',
+      order: '🛵 Commander en livraison',
+      orderCta: '🛵 Commander en livraison',
+    },
     unit: 'aucun',
     cta: 'Passer une commande',
     placeholder: 'Ex : riz 25 kg, huile, sucre, boissons. À livrer à mon adresse.',
@@ -156,6 +208,15 @@ export const CATEGORIES: Record<PropertyType, Category> = {
     emoji: '🛵',
     mode: 'request',
     hasMenu: true,
+    catalog: {
+      title: '🍽️ Menu',
+      adminTitle: '🍽️ Menu et prix par plat',
+      item: 'plat',
+      items: 'plats',
+      pick: 'Choisissez vos plats',
+      order: '🛵 Commander à manger',
+      orderCta: '🛵 Commander en livraison',
+    },
     unit: 'a_partir',
     cta: 'Commander une livraison',
     placeholder: 'Ex : 10 repas poulet braisé + attiéké pour midi, à livrer au chantier.',
@@ -176,6 +237,10 @@ export const TYPE_ORDER: PropertyType[] = [
 export const ALL_TYPES = TYPE_ORDER as string[];
 
 export const REQUEST_TYPES: PropertyType[] = TYPE_ORDER.filter((t) => CATEGORIES[t].mode === 'request');
+
+export function catalogOf(type: PropertyType): Catalog {
+  return CATEGORIES[type]?.catalog ?? DEFAULT_CATALOG;
+}
 
 export function isPropertyType(value: unknown): value is PropertyType {
   return typeof value === 'string' && ALL_TYPES.includes(value);
