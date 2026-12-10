@@ -237,3 +237,11 @@ Un hôtel ou une résidence peut avoir plusieurs types de chambres, chacun avec 
 - **Position des commerces** : dans la fiche de chaque adresse (admin), bouton **📍 Enregistrer la position d'ici**, à faire sur place. Sans position, la livraison garde le prix fixe.
 - **Client** : sur une commande, il appuie sur « Utiliser ma position », choisit le poids et voit le prix de livraison.
 - **Envoyer un colis** : page `/course` (bandeau sur l'accueil). Le client paie la course en ligne ; elle apparaît dans Admin → **📦 Courses**.
+
+## 🔔 Répartition des livreurs (étape 3b)
+
+- **À faire d'abord** : exécuter `etape3b_dispatch.sql` dans Supabase (après `etape3a_tarifs.sql`).
+- **Propriétaire** : quand il a fini de préparer, il appuie sur **📦 Commande prête : appeler un livreur** (ou « Je livre moi-même »).
+- **Livreur** : dans `/livreur`, il passe **🟢 en ligne** (et autorise les notifications). Quand une commande est prête ou qu'un colis est payé, son téléphone reçoit une notification qui vibre ; l'application ouverte joue aussi un son. Le premier qui appuie sur **J'accepte** prend la course, puis **J'ai récupéré** et **J'ai livré**.
+- **Admin** : Commandes → statut « Prête », nom du livreur affiché ; Courses → suivi des colis.
+- Les clés VAPID (section 5) sont nécessaires pour les notifications ; sans elles, le livreur voit les courses en ouvrant l'application (rafraîchie toutes les 12 s).
