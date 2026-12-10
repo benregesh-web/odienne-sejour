@@ -28,13 +28,21 @@ export type Property = {
 
 export type CourierStatus = 'incomplet' | 'en_attente' | 'valide' | 'refuse' | 'suspendu';
 
+export type Vehicle = 'moto' | 'tricycle' | 'voiture';
+
+export const VEHICLE_LABEL: Record<Vehicle, string> = {
+  moto: '🏍️ Moto',
+  tricycle: '🛺 Tricycle',
+  voiture: '🚗 Voiture',
+};
+
 export type Courier = {
   id: string;
   user_id: string;
   full_name: string;
   phone: string;
   email: string;
-  vehicle: 'moto' | 'tricycle';
+  vehicle: Vehicle;
   plate: string | null;
   momo_phone: string | null;
   momo_operator: string | null;
