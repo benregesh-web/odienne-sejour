@@ -94,6 +94,17 @@ export default async function HomePage({
       {/* Installer l'appli + recevoir les promos (n'apparaît que si c'est possible) */}
       <AppActions />
 
+      <section className="mx-auto max-w-5xl px-4 pt-5">
+        <a href="/course" className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-brand-100 active:bg-gray-50">
+          <span className="text-3xl">🛵</span>
+          <span className="flex-1">
+            <b className="block">Envoyer un colis</b>
+            <span className="text-sm text-gray-600">Un livreur récupère et dépose votre colis à Odienné.</span>
+          </span>
+          <span className="font-bold text-brand-700">→</span>
+        </a>
+      </section>
+
       {/* Résultats */}
       <section className="mx-auto max-w-5xl px-4 pt-6">
         <h2 className="mb-4 text-xl font-bold">
