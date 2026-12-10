@@ -1,3 +1,4 @@
+import { notifyCouriers } from '@/lib/dispatch';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 // ---------------------------------------------------------------------
@@ -228,6 +229,15 @@ export async function syncCoursePayment(
         status: course.status === 'en_attente_paiement' ? 'nouvelle' : course.status,
       })
       .eq('id', course.id);
+    try {
+      await notifyCouriers(db, {
+        title: '🛵 Nouvelle course !',
+        body: 'Un colis est à livrer. Ouvrez l’application pour accepter.',
+        url: '/livreur',
+      });
+    } catch {
+      /* la course reste visible dans l'application des livreurs */
+    }
     return 'paye';
   }
   if (status === 'REFUSED' || check.code === '627') {
