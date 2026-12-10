@@ -229,3 +229,11 @@ Un hôtel ou une résidence peut avoir plusieurs types de chambres, chacun avec 
 - **Papiers privés** : les photos sont dans un espace privé de Supabase (`courier-docs`), jamais publiques. Seuls l'admin et le livreur lui-même y accèdent.
 - **Validation** : Admin → Accueil → **🛵 Livreurs** (pastille rouge = dossiers à vérifier). Ouvrez les papiers, comparez le visage avec la pièce, puis **Valider** ou **Refuser** avec un motif (« la photo ne correspond pas à la pièce », « plaque illisible »…). Le livreur voit le motif et refait ses photos.
 - **À faire** : exécuter `etape2_livreurs.sql` dans Supabase. La clé `SUPABASE_SERVICE_ROLE_KEY` de Vercel doit être en place (déjà faite pour les propriétaires).
+
+## 📍 Livraison selon la distance (étape 3a)
+
+- **À faire d'abord** : exécuter `etape3a_tarifs.sql` dans Supabase.
+- **Tarifs** : Admin → Accueil → **🏷️ Tarifs livraison** (prix de départ, prix au km, suppléments poids, part du livreur, distance max).
+- **Position des commerces** : dans la fiche de chaque adresse (admin), bouton **📍 Enregistrer la position d'ici**, à faire sur place. Sans position, la livraison garde le prix fixe.
+- **Client** : sur une commande, il appuie sur « Utiliser ma position », choisit le poids et voit le prix de livraison.
+- **Envoyer un colis** : page `/course` (bandeau sur l'accueil). Le client paie la course en ligne ; elle apparaît dans Admin → **📦 Courses**.
