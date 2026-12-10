@@ -13,17 +13,21 @@ type Booking = {
 type Order = {
   id: string; client_name: string; client_phone: string; delivery_address: string; note: string | null;
   items: { name: string; qty: number }[]; total: number; paid_amount: number; commission_rate: number;
-  status: string; payment_status: string; owner_paid_at: string | null; created_at: string;
+  status: string; payment_status: string; owner_paid_at: string | null; created_at: string; courier_id?: string | null;
   properties: { title: string } | null;
 };
 
 const NEXT: Record<string, { to: string; label: string }> = {
   nouvelle: { to: 'en_preparation', label: '👨‍🍳 Je prépare' },
-  en_preparation: { to: 'en_livraison', label: '🛵 En livraison' },
+  en_preparation: { to: 'prete', label: '📦 Commande prête : appeler un livreur' },
+  prete: { to: 'en_livraison', label: '🛵 Je livre moi-même' },
   en_livraison: { to: 'livree', label: '✅ Livrée' },
 };
+const SELF: Record<string, { to: string; label: string }> = {
+  en_preparation: { to: 'en_livraison', label: '🛵 Je livre moi-même' },
+};
 const STATUS_LABEL: Record<string, string> = {
-  nouvelle: 'Nouvelle (payée)', en_preparation: 'En préparation', en_livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée',
+  nouvelle: 'Nouvelle (payée)', en_preparation: 'En préparation', prete: 'Prête · livreur demandé', en_livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée',
 };
 
 function tel(p: string) {
@@ -99,11 +103,20 @@ export default function OwnerPage() {
     setOrders([]);
   }
 
-  async function advance(o: Order) {
-    const n = NEXT[o.status];
+  async function advance(o: Order, alt = false) {
+    const n = alt ? SELF[o.status] : NEXT[o.status];
     if (!n) return;
     const { error: err } = await ownerDb.rpc('owner_set_order_status', { p_id: o.id, p_status: n.to });
     if (err) setError(err.message);
+    else if (n.to === 'prete') {
+      // Prévient les livreurs en ligne (téléphone qui vibre)
+      const { data } = await ownerDb.auth.getSession();
+      fetch('/api/dispatch/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ orderId: o.id }),
+      }).catch(() => undefined);
+    }
     await load();
   }
 
@@ -167,9 +180,13 @@ export default function OwnerPage() {
                 <p className="rounded-lg bg-orange-50 p-2 text-sm font-bold text-orange-800">
                   {rest > 0 ? `À encaisser à la livraison : ${formatPrice(rest)}` : 'Tout est payé ✅ rien à encaisser'}
                 </p>
-                {NEXT[o.status] && (
+                {NEXT[o.status] && !(o.status === 'prete' && o.courier_id) && !(o.status === 'en_livraison' && o.courier_id) && (
                   <button type="button" onClick={() => advance(o)} className={`${btn('green')} w-full`}>{NEXT[o.status].label}</button>
                 )}
+                {SELF[o.status] && (
+                  <button type="button" onClick={() => advance(o, true)} className={`${btn('light')} w-full`}>{SELF[o.status].label}</button>
+                )}
+                {o.courier_id && <p className="rounded-lg bg-purple-50 p-2 text-sm font-bold text-purple-800">🛵 Un livreur Odienné s’occupe de cette commande.</p>}
               </div>
             );
           })}
