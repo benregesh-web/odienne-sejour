@@ -1,4 +1,5 @@
 import { notifyCouriers } from '@/lib/dispatch';
+import { paystackInit, paystackKey, paystackVerify } from '@/lib/paystack';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 // ---------------------------------------------------------------------
@@ -19,11 +20,13 @@ export type CinetpayConfig = {
 };
 
 export function getCinetpayConfig(): CinetpayConfig | null {
-  const apikey = process.env.CINETPAY_API_KEY;
-  const siteId = process.env.CINETPAY_SITE_ID;
+  // Paystack a la priorité s'il est configuré ; sinon CinetPay
+  const apikey = process.env.CINETPAY_API_KEY ?? '';
+  const siteId = process.env.CINETPAY_SITE_ID ?? '';
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!apikey || !siteId || !serviceKey || !supabaseUrl) return null;
+  if (!serviceKey || !supabaseUrl) return null;
+  if (!paystackKey() && (!apikey || !siteId)) return null;
   return { apikey, siteId, serviceKey, supabaseUrl };
 }
 
@@ -74,6 +77,15 @@ export async function createPayment(
     customerPhone: string;
   }
 ): Promise<{ ok: true; paymentUrl: string } | { ok: false; error: string }> {
+  if (paystackKey()) {
+    return paystackInit({
+      reference: input.transactionId,
+      amount: input.amount,
+      returnUrl: input.returnUrl,
+      customerPhone: input.customerPhone,
+      description: input.description,
+    });
+  }
   const res = await fetch(`${API}/payment`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -118,6 +130,7 @@ type CheckResponse = {
 // Vérifie une transaction directement chez CinetPay (on ne fait jamais confiance
 // à ce que reçoit le site : tout est revérifié de serveur à serveur).
 export async function checkTransaction(cfg: CinetpayConfig, transactionId: string): Promise<CheckResponse> {
+  if (paystackKey()) return paystackVerify(transactionId);
   const res = await fetch(`${API}/payment/check`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
