@@ -7,10 +7,12 @@ import { useState } from 'react';
 export default function PayButton({
   bookingId,
   orderId,
+  courseId,
   label,
 }: {
   bookingId?: string;
   orderId?: string;
+  courseId?: string;
   label?: string;
 }) {
   const [loading, setLoading] = useState(false);
@@ -21,11 +23,15 @@ export default function PayButton({
     setMessage('');
     try {
       const res = await fetch(
-        orderId ? '/api/payment/cinetpay/order/init' : '/api/payment/cinetpay/init',
+        courseId
+          ? '/api/payment/cinetpay/course/init'
+          : orderId
+            ? '/api/payment/cinetpay/order/init'
+            : '/api/payment/cinetpay/init',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(orderId ? { orderId } : { bookingId }),
+          body: JSON.stringify(courseId ? { courseId } : orderId ? { orderId } : { bookingId }),
         }
       );
       const json = (await res.json().catch(() => ({}))) as {
