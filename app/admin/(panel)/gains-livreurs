@@ -1,1 +1,164 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { adminDb } from '@/lib/supabase-browser';
+import { formatPrice } from '@/lib/format';
+import { formatPhone } from '@/lib/whatsapp';
+import { btn, cardCls } from '@/lib/ui';
+
+type Balance = {
+  courier_id: string;
+  full_name: string;
+  phone: string;
+  momo_phone: string | null;
+  momo_operator: string | null;
+  jobs: number;
+  fees: number;
+  cash: number;
+  net: number;
+};
+
+type Payout = {
+  id: string;
+  courier_id: string;
+  jobs: number;
+  fees: number;
+  cash: number;
+  amount: number;
+  method: 'manuel' | 'cinetpay';
+  status: 'en_cours' | 'paye' | 'echoue';
+  error: string | null;
+  created_at: string;
+  couriers: { full_name: string } | null;
+};
+
+const STATUS: Record<string, string> = { en_cours: '⏳ En cours', paye: '✅ Payé', echoue: '❌ Échoué' };
+
+export default function GainsLivreursPage() {
+  const [balances, setBalances] = useState<Balance[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    const [b, p] = await Promise.all([
+      adminDb.rpc('admin_courier_balances'),
+      adminDb.from('courier_payouts').select('*, couriers(full_name)').order('created_at', { ascending: false }).limit(30),
+    ]);
+    if (b.error) setError(b.error.message);
+    setBalances((b.data as Balance[] | null) ?? []);
+    setPayouts((p.data as unknown as Payout[] | null) ?? []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function api(body: Record<string, unknown>) {
+    const { data } = await adminDb.auth.getSession();
+    const res = await fetch('/api/admin/payouts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+      body: JSON.stringify(body),
+    });
+    return (await res.json().catch(() => ({}))) as { error?: string; status?: string };
+  }
+
+  async function payAuto(b: Balance) {
+    if (!confirm(`Envoyer ${formatPrice(b.net)} à ${b.full_name} par Mobile Money ?`)) return;
+    setBusy(b.courier_id);
+    setError('');
+    setMsg('');
+    const r = await api({ courierId: b.courier_id });
+    if (r.error) setError(r.error);
+    else setMsg(r.status === 'paye' ? '✅ Virement effectué.' : '⏳ Virement envoyé, en attente de confirmation de CinetPay.');
+    setBusy('');
+    load();
+  }
+
+  async function payManual(b: Balance) {
+    const text =
+      b.net > 0
+        ? `Confirmer : vous avez payé ${formatPrice(b.net)} à ${b.full_name} à la main ?`
+        : `Confirmer : ${b.full_name} vous a remis ${formatPrice(-b.net)} (argent des clients) ?`;
+    if (!confirm(text)) return;
+    setBusy(b.courier_id);
+    setError('');
+    setMsg('');
+    const { error: err } = await adminDb.rpc('admin_create_payout', { p_courier_id: b.courier_id, p_method: 'manuel' });
+    if (err) setError(err.message);
+    else setMsg('✅ Enregistré.');
+    setBusy('');
+    load();
+  }
+
+  async function check(p: Payout) {
+    setBusy(p.id);
+    const r = await api({ action: 'check', payoutId: p.id });
+    if (r.error) setError(r.error);
+    setBusy('');
+    load();
+  }
+
+  if (loading) return <p className="py-10 text-center text-gray-500">Chargement…</p>;
+
+  return (
+    <div className="space-y-4 pb-8">
+      <Link href="/admin/dashboard" className="text-sm font-semibold text-brand-700">← Accueil</Link>
+      <h1 className="text-2xl font-extrabold">💸 Gains des livreurs</h1>
+      <p className="text-sm text-gray-600">
+        Net à payer = gains des courses livrées − argent des clients que le livreur a gardé (clients qui paient à la livraison).
+      </p>
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">⚠️ {error}</p>}
+      {msg && <p className="rounded-xl bg-green-50 p-3 text-sm font-medium text-green-700">{msg}</p>}
+
+      {balances.length === 0 && <p className={`${cardCls} text-center text-gray-500`}>Aucun livreur à payer pour l’instant.</p>}
+      {balances.map((b) => (
+        <article key={b.courier_id} className={`${cardCls} space-y-2 text-sm`}>
+          <p className="text-lg font-bold">{b.full_name}</p>
+          <p>📞 {formatPhone(b.phone)} · 📲 Mobile Money : <b>{b.momo_phone ? `${formatPhone(b.momo_phone)}${b.momo_operator ? ` (${b.momo_operator})` : ''}` : 'non renseigné'}</b></p>
+          <p>{b.jobs} course(s) · gains {formatPrice(b.fees)}{b.cash > 0 ? ` · argent gardé −${formatPrice(b.cash)}` : ''}</p>
+          <p className="text-base">
+            {b.net > 0 ? <>À payer : <b className="text-brand-700">{formatPrice(b.net)}</b></> : <>Le livreur doit remettre : <b className="text-red-700">{formatPrice(-b.net)}</b></>}
+          </p>
+          <div className="grid grid-cols-1 gap-2">
+            {b.net > 0 && (
+              <button type="button" disabled={busy === b.courier_id} onClick={() => payAuto(b)} className={btn('green')}>
+                📲 Payer par CinetPay
+              </button>
+            )}
+            <button type="button" disabled={busy === b.courier_id} onClick={() => payManual(b)} className={btn('light')}>
+              {b.net > 0 ? '✋ Déjà payé à la main' : '✋ Argent reçu du livreur'}
+            </button>
+          </div>
+        </article>
+      ))}
+
+      <h2 className="pt-2 text-lg font-bold">Historique</h2>
+      {payouts.length === 0 && <p className="text-sm text-gray-500">Aucun paiement.</p>}
+      {payouts.map((p) => (
+        <div key={p.id} className={`${cardCls} space-y-1 text-sm`}>
+          <div className="flex items-center justify-between">
+            <b>{p.couriers?.full_name ?? 'Livreur'}</b>
+            <span>{STATUS[p.status]}</span>
+          </div>
+          <p>
+            {formatPrice(p.amount)} · {p.jobs} course(s) · {p.method === 'cinetpay' ? 'CinetPay' : 'à la main'} ·{' '}
+            {new Date(p.created_at).toLocaleDateString('fr-FR')}
+          </p>
+          {p.error && <p className="text-xs text-red-700">{p.error}</p>}
+          {p.status === 'en_cours' && (
+            <button type="button" disabled={busy === p.id} onClick={() => check(p)} className={btn('light', 'sm')}>
+              🔄 Vérifier le virement
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
