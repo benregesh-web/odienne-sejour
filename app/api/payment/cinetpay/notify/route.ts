@@ -1,4 +1,5 @@
 import { getCinetpayConfig, serviceClient, syncPayment } from '@/lib/cinetpay';
+import { paystackKey, paystackSignatureOk } from '@/lib/paystack';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,16 @@ export async function POST(req: Request) {
   if (!cfg) return new Response('OK', { status: 200 });
 
   let transId = '';
+  if (paystackKey()) {
+    // Paystack : message JSON signé { event, data: { reference } }
+    const raw = await req.text();
+    if (!paystackSignatureOk(raw, req.headers.get('x-paystack-signature'))) return new Response('Forbidden', { status: 403 });
+    try {
+      transId = String((JSON.parse(raw) as { data?: { reference?: string } }).data?.reference ?? '');
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
+  } else
   try {
     const type = req.headers.get('content-type') ?? '';
     if (type.includes('application/json')) {
