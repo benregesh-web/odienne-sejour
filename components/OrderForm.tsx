@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import GpsButton from '@/components/GpsButton';
+import { WEIGHTS, type GeoPoint, type Weight } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { MenuItem } from '@/lib/types';
 
 type Props = {
-  property: { id: string; title: string; delivery_fee: number };
+  property: { id: string; title: string; delivery_fee: number; geo?: boolean };
   menu: MenuItem[];
   words?: { pick: string; item: string; items: string };
 };
@@ -23,6 +25,10 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
   const [mode, setMode] = useState<'moitie' | 'totale'>('moitie');
+  const [pos, setPos] = useState<GeoPoint | null>(null);
+  const [weight, setWeight] = useState<Weight>('leger');
+  const [quote, setQuote] = useState<{ fee: number; km: number } | null>(null);
+  const [quoteError, setQuoteError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -37,7 +43,39 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
     return { subtotal: sub, count: n };
   }, [menu, qty]);
 
-  const total = subtotal + property.delivery_fee;
+  // Prix de la livraison selon la distance et le poids (si le commerce a une position GPS)
+  const geo = Boolean(property.geo);
+  useEffect(() => {
+    if (!geo || !pos) {
+      setQuote(null);
+      return;
+    }
+    let active = true;
+    setQuoteError('');
+    supabase
+      .rpc('delivery_quote_for_property', {
+        p_property_id: property.id,
+        p_to_lat: pos.lat,
+        p_to_lng: pos.lng,
+        p_weight: weight,
+      })
+      .then(({ data, error: err }) => {
+        if (!active) return;
+        if (err) {
+          setQuote(null);
+          setQuoteError(err.message);
+          return;
+        }
+        const row = ((data as { distance_km: number; fee: number }[] | null) ?? [])[0];
+        setQuote(row ? { fee: row.fee, km: Number(row.distance_km) } : null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [geo, pos, weight, property.id]);
+
+  const deliveryFee = geo ? quote?.fee ?? 0 : property.delivery_fee;
+  const total = subtotal + deliveryFee;
   const half = Math.ceil(total / 10) * 5;
   const dueNow = mode === 'totale' ? total : half;
   const dueLater = total - dueNow;
@@ -53,6 +91,8 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
     e.preventDefault();
     setError('');
     if (count < 1) return setError(`Choisissez au moins un ${words.item}.`);
+    if (geo && !pos) return setError('Appuyez sur « Utiliser ma position » pour calculer le prix de la livraison.');
+    if (geo && !quote) return setError(quoteError || 'Le prix de la livraison n’est pas encore calculé. Patientez une seconde.');
 
     const items = menu.filter((m) => (qty[m.id] ?? 0) > 0).map((m) => ({ id: m.id, qty: qty[m.id] }));
 
@@ -65,6 +105,9 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
       p_note: note.trim(),
       p_items: items,
       p_pay_mode: mode,
+      p_lat: geo ? pos?.lat ?? null : null,
+      p_lng: geo ? pos?.lng ?? null : null,
+      p_weight: weight,
     });
 
     if (rpcError || !data) {
@@ -151,6 +194,33 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
           <input required value={address} onChange={(e) => setAddress(e.target.value)}
             placeholder="Maison, chantier, quartier, repère connu…" className={field} />
         </label>
+        {geo && (
+          <div className="space-y-3 rounded-xl bg-brand-50 p-3">
+            <p className="text-sm font-semibold text-brand-900">
+              Le prix de la livraison dépend de la distance et du poids.
+            </p>
+            <GpsButton value={pos} onChange={setPos} label="📍 Utiliser ma position (lieu de livraison)" />
+            <label className="block">
+              <span className="mb-1 block text-sm font-semibold text-gray-700">Poids de la commande</span>
+              <select value={weight} onChange={(e) => setWeight(e.target.value as Weight)} className={field}>
+                {WEIGHTS.map((w) => (
+                  <option key={w.value} value={w.value}>
+                    {w.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {quote && (
+              <p className="text-sm font-bold text-brand-800">
+                🛵 Livraison : {formatPrice(quote.fee)} ({quote.km} km)
+              </p>
+            )}
+            {quoteError && <p className="text-sm font-medium text-red-700">⚠️ {quoteError}</p>}
+            <p className="text-xs text-gray-500">
+              Placez-vous à l&apos;endroit où vous voulez être livré avant d&apos;appuyer sur le bouton.
+            </p>
+          </div>
+        )}
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-gray-700">Précision (facultatif)</span>
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)}
@@ -186,7 +256,7 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
       {/* Récapitulatif */}
       <div className="space-y-1 rounded-2xl bg-white p-4 text-sm shadow-sm">
         <div className="flex justify-between"><span className="text-gray-500 capitalize">{words.items} ({count})</span><b>{formatPrice(subtotal)}</b></div>
-        <div className="flex justify-between"><span className="text-gray-500">Livraison</span><b>{property.delivery_fee > 0 ? formatPrice(property.delivery_fee) : 'Offerte'}</b></div>
+        <div className="flex justify-between"><span className="text-gray-500">Livraison</span><b>{geo && !quote ? 'À calculer' : deliveryFee > 0 ? formatPrice(deliveryFee) : 'Offerte'}</b></div>
         <div className="flex justify-between border-t pt-2 text-base"><span className="font-bold">Total</span><b className="text-brand-700">{formatPrice(total)}</b></div>
         <div className="flex justify-between"><span className="text-gray-500">À payer maintenant</span><b>{formatPrice(dueNow)}</b></div>
         <div className="flex justify-between"><span className="text-gray-500">À payer à la livraison</span><b>{formatPrice(dueLater)}</b></div>
