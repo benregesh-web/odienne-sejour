@@ -175,7 +175,7 @@ export async function syncOrderPayment(
     .select('id, amount_due_now, pay_mode, payment_status, status')
     .eq('payment_ref', transactionId)
     .maybeSingle();
-  if (!order) return 'inconnu';
+  if (!order) return syncCoursePayment(cfg, db, transactionId);
   if (order.payment_status === 'acompte' || order.payment_status === 'paye') return 'paye';
 
   const check = await checkTransaction(cfg, transactionId);
@@ -195,6 +195,43 @@ export async function syncOrderPayment(
   }
   if (status === 'REFUSED' || check.code === '627') {
     await db.from('orders').update({ payment_status: 'echoue' }).eq('id', order.id);
+    return 'echoue';
+  }
+  return 'en_attente';
+}
+
+// Même vérification pour une course libre : elle est envoyée aux livreurs (statut "nouvelle")
+// seulement quand le paiement complet est vraiment reçu.
+export async function syncCoursePayment(
+  cfg: CinetpayConfig,
+  db: SupabaseClient,
+  transactionId: string
+): Promise<'paye' | 'echoue' | 'en_attente' | 'inconnu'> {
+  const { data: course } = await db
+    .from('courses')
+    .select('id, fee, payment_status, status')
+    .eq('payment_ref', transactionId)
+    .maybeSingle();
+  if (!course) return 'inconnu';
+  if (course.payment_status === 'paye') return 'paye';
+
+  const check = await checkTransaction(cfg, transactionId);
+  const status = check.data?.status;
+  const amount = Number(check.data?.amount);
+
+  if (check.code === '00' && status === 'ACCEPTED' && amount >= Number(course.fee)) {
+    await db
+      .from('courses')
+      .update({
+        paid_amount: course.fee,
+        payment_status: 'paye',
+        status: course.status === 'en_attente_paiement' ? 'nouvelle' : course.status,
+      })
+      .eq('id', course.id);
+    return 'paye';
+  }
+  if (status === 'REFUSED' || check.code === '627') {
+    await db.from('courses').update({ payment_status: 'echoue' }).eq('id', course.id);
     return 'echoue';
   }
   return 'en_attente';
