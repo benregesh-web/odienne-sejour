@@ -37,6 +37,10 @@ export default async function OrderPage({
       ).data as MenuItem[] | null) ?? [])
     : [];
 
+  const geo = property
+    ? Boolean((await supabase.rpc('property_has_geo', { p_property_id: property.id })).data)
+    : false;
+
   const ok =
     property &&
     property.delivery_enabled &&
@@ -66,7 +70,7 @@ export default async function OrderPage({
         <p className="text-gray-600">{property.title} · livraison à domicile, bureau ou chantier</p>
       </div>
       <OrderForm
-        property={{ id: property.id, title: property.title, delivery_fee: property.delivery_fee }}
+        property={{ id: property.id, title: property.title, delivery_fee: property.delivery_fee, geo }}
         menu={menu}
         words={{
           pick: catalogOf(property.type as PropertyType).pick,
