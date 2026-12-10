@@ -245,3 +245,13 @@ Un hôtel ou une résidence peut avoir plusieurs types de chambres, chacun avec 
 - **Livreur** : dans `/livreur`, il passe **🟢 en ligne** (et autorise les notifications). Quand une commande est prête ou qu'un colis est payé, son téléphone reçoit une notification qui vibre ; l'application ouverte joue aussi un son. Le premier qui appuie sur **J'accepte** prend la course, puis **J'ai récupéré** et **J'ai livré**.
 - **Admin** : Commandes → statut « Prête », nom du livreur affiché ; Courses → suivi des colis.
 - Les clés VAPID (section 5) sont nécessaires pour les notifications ; sans elles, le livreur voit les courses en ouvrant l'application (rafraîchie toutes les 12 s).
+
+## 💸 Gains et paiement des livreurs (étape 3c)
+
+- **À faire d'abord** : exécuter `etape3c_gains.sql` dans Supabase (après la 3b).
+- **Livreur** : dans `/livreur`, la rubrique **💰 Mes gains** montre ce qu'il va recevoir, l'argent des clients qu'il a gardé (déduit de ses gains) et ses paiements reçus.
+- **Admin** : Accueil → **💸 Gains livreurs**. Pour chaque livreur : gains − argent gardé = net à payer.
+  - **📲 Payer par CinetPay** : virement automatique sur son Mobile Money.
+  - **✋ Déjà payé à la main** : si vous avez payé vous-même (ou si le livreur vous a remis de l'argent).
+- **Virements automatiques** : il faut activer le service « Transferts » sur votre compte CinetPay, puis ajouter dans Vercel la variable `CINETPAY_TRANSFER_PASSWORD` (mot de passe API de votre compte CinetPay) et redéployer. Essayez d'abord avec un petit montant. Sans cela, utilisez « payé à la main ».
+- **Commission** : sur une commande livrée par un livreur du site, les frais de livraison reviennent au site (ils paient le livreur) ; la commission du restaurant se calcule sur les plats seulement.
