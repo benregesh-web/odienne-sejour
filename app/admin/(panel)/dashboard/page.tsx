@@ -31,9 +31,12 @@ export default function DashboardPage() {
   const [pending, setPending] = useState<PendingBooking[]>([]);
   const [unread, setUnread] = useState(0);
   const [activePromos, setActivePromos] = useState(0);
+  const [pendingCouriers, setPendingCouriers] = useState(0);
 
   useEffect(() => {
     (async () => {
+      const cr = await adminDb.from('couriers').select('id', { count: 'exact', head: true }).eq('status', 'en_attente');
+      setPendingCouriers(cr.count ?? 0);
       const [b, p, m, pr] = await Promise.all([
         adminDb.from('bookings').select('status, payment_status, total_price, paid_amount'),
         adminDb
@@ -150,6 +153,12 @@ export default function DashboardPage() {
         </Link>
         <Link href="/admin/owners" className={btn('light')}>
           🔑 Propriétaires
+        </Link>
+        <Link href="/admin/livreurs" className={`${btn('light')} relative`}>
+          🛵 Livreurs
+          {pendingCouriers > 0 && (
+            <span className="ml-2 rounded-full bg-red-600 px-2 text-xs font-bold leading-5 text-white">{pendingCouriers}</span>
+          )}
         </Link>
       </div>
     </div>
