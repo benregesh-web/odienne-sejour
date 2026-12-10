@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminDb } from '@/lib/supabase-browser';
 import { formatDateFR } from '@/lib/format';
 import { formatPhone, waLink } from '@/lib/whatsapp';
-import type { Courier, CourierStatus } from '@/lib/types';
+import { VEHICLE_LABEL, type Courier, type CourierStatus } from '@/lib/types';
 import { btn, cardCls } from '@/lib/ui';
 
 const FILTERS: { value: CourierStatus | 'tous'; label: string }[] = [
@@ -145,7 +145,7 @@ export default function CouriersAdminPage() {
               <div>
                 <p className="text-lg font-bold leading-tight">{c.full_name}</p>
                 <p className="text-sm text-gray-600">
-                  {c.vehicle === 'moto' ? '🏍️ Moto' : '🛺 Tricycle'} · plaque {c.plate ?? '—'} · {formatPhone(c.phone)}
+                  {VEHICLE_LABEL[c.vehicle]} · plaque {c.plate ?? '—'} · {formatPhone(c.phone)}
                 </p>
                 <p className="text-xs text-gray-500">
                   Mobile Money : {c.momo_operator ?? '—'} {c.momo_phone ?? ''} · inscrit le {formatDateFR(c.created_at.slice(0, 10))}
