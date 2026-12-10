@@ -211,3 +211,21 @@ Les commandes non payées restent dans « Non payées » et ne comptent pas. Si 
 - **Admin → Accueil → 🔑 Propriétaires** : créez un accès (email + mot de passe) pour chaque propriétaire. Il se connecte sur `votresite.vercel.app/proprietaire` et voit **seulement** les réservations/commandes payées de son adresse (nom et téléphone du client, reste à encaisser sur place). Les restaurants peuvent faire avancer les commandes (je prépare → en livraison → livrée).
 - **À faire** : ré-exécuter `supabase_complet.sql` dans Supabase, et ajouter dans Vercel la variable `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → clé « service_role », type Secret), puis Redeploy.
 - **Limite** : les catégories sans paiement en ligne (pressing, supermarché, terrain, servante, maison, réservation de table) restent des demandes sans commission automatique.
+
+## 🛏️ Chambres et prix pour les hôtels et résidences
+
+Un hôtel ou une résidence peut avoir plusieurs types de chambres, chacun avec son prix, sa capacité et ses photos.
+
+- **Admin → Adresses → (choisir l'hôtel) → « 🛏️ Chambres et prix »** : ajoutez une chambre (nom, prix par nuit, personnes max., combien de chambres de ce type), puis ses photos avec « 📷 Ajouter des photos de cette chambre ». La photo ⭐ est la principale.
+- **Sur le site** : la fiche affiche toutes les chambres avec leur galerie à faire glisser, leur prix et un bouton « Réserver cette chambre ». Si le client a choisi des dates, les chambres complètes sont marquées « Complète à ces dates ».
+- **Disponibilité par chambre** : si vous avez 10 chambres standard, elles ne sont « complètes » que quand les 10 sont prises sur ces dates.
+- **Accueil** : le prix affiché devient « À partir de … » (la chambre la moins chère).
+- **Réservations** : le nom de la chambre apparaît chez vous, chez le propriétaire et dans la confirmation du client.
+- **À faire** : exécuter `chambres.sql` dans Supabase (ou `supabase_complet.sql` en entier, qui l'inclut).
+
+## 🛵 Livreurs : inscription, papiers et validation (étape 2)
+
+- **Inscription** : le livreur ouvre `votresite/livreur` (lien aussi en bas de l'accueil « Devenir livreur »), crée son compte, puis envoie son dossier : pièce d'identité recto et verso, photo de son visage, papiers de l'engin, photo de la plaque, numéro Mobile Money.
+- **Papiers privés** : les photos sont dans un espace privé de Supabase (`courier-docs`), jamais publiques. Seuls l'admin et le livreur lui-même y accèdent.
+- **Validation** : Admin → Accueil → **🛵 Livreurs** (pastille rouge = dossiers à vérifier). Ouvrez les papiers, comparez le visage avec la pièce, puis **Valider** ou **Refuser** avec un motif (« la photo ne correspond pas à la pièce », « plaque illisible »…). Le livreur voit le motif et refait ses photos.
+- **À faire** : exécuter `etape2_livreurs.sql` dans Supabase. La clé `SUPABASE_SERVICE_ROLE_KEY` de Vercel doit être en place (déjà faite pour les propriétaires).
