@@ -46,8 +46,13 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-96.png',
     data: { url: data.url || '/' },
-    tag: 'promo-odienne',
+    tag: data.tag || 'promo-odienne',
   };
+  if (data.vibrate) options.vibrate = data.vibrate;
+  if (data.urgent) {
+    options.requireInteraction = true;
+    options.renotify = true;
+  }
   if (data.image) options.image = data.image;
 
   event.waitUntil(self.registration.showNotification(title, options));
