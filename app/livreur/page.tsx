@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import DocsForm from '@/components/courier/DocsForm';
+import JobsPanel from '@/components/courier/JobsPanel';
 import { courierDb } from '@/lib/supabase-browser';
 import type { Courier } from '@/lib/types';
 import { btn, cardCls, inputCls, labelCls } from '@/lib/ui';
@@ -114,12 +115,11 @@ export default function CourierSpacePage() {
       {courier.status === 'valide' && (
         <div className="space-y-1 rounded-2xl bg-green-50 p-4 text-green-900">
           <p className="text-lg font-extrabold">✅ Dossier validé</p>
-          <p className="text-sm">
-            Bravo, vous êtes livreur Odienné Séjour. Les courses et vos gains arrivent bientôt dans cet espace : gardez ce
-            lien et soyez prêt.
-          </p>
+          <p className="text-sm">Bravo, vous êtes livreur Odienné Séjour. Passez en ligne pour recevoir les courses.</p>
         </div>
       )}
+
+      {courier.status === 'valide' && <JobsPanel initialOnline={Boolean(courier.is_online)} />}
 
       {courier.status === 'suspendu' && (
         <div className="space-y-1 rounded-2xl bg-red-50 p-4 text-red-900">
