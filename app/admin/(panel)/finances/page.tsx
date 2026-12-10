@@ -14,6 +14,7 @@ type Row = {
   paid: number;
   rate: number;
   reversed: boolean;
+  fee: number;
 };
 
 // Argent encaissé par le site, commission gardée, et ce qu'il reste à reverser à chaque propriétaire.
@@ -32,7 +33,7 @@ export default function FinancesPage() {
         .neq('status', 'annulee'),
       adminDb
         .from('orders')
-        .select('id, property_id, total, paid_amount, commission_rate, owner_paid_at, status, properties(title)')
+        .select('id, property_id, total, paid_amount, commission_rate, owner_paid_at, status, delivery_fee, courier_id, properties(title)')
         .gt('paid_amount', 0)
         .neq('status', 'annulee'),
     ]);
@@ -40,11 +41,12 @@ export default function FinancesPage() {
     /* eslint-disable @typescript-eslint/no-explicit-any */
     const bk: Row[] = ((b.data as any[]) ?? []).map((x) => ({
       kind: 'booking', id: x.id, property_id: x.property_id, title: x.properties?.title ?? 'Adresse supprimée',
-      total: x.total_price, paid: x.paid_amount, rate: x.commission_rate, reversed: Boolean(x.owner_paid_at),
+      total: x.total_price, paid: x.paid_amount, rate: x.commission_rate, reversed: Boolean(x.owner_paid_at), fee: 0,
     }));
     const od: Row[] = ((o.data as any[]) ?? []).map((x) => ({
       kind: 'order', id: x.id, property_id: x.property_id, title: x.properties?.title ?? 'Adresse supprimée',
       total: x.total, paid: x.paid_amount, rate: x.commission_rate, reversed: Boolean(x.owner_paid_at),
+      fee: x.courier_id ? x.delivery_fee : 0,
     }));
     /* eslint-enable @typescript-eslint/no-explicit-any */
     setRows([...bk, ...od]);
@@ -58,8 +60,8 @@ export default function FinancesPage() {
     const t = { paid: 0, commission: 0, due: 0 };
     for (const r of rows) {
       t.paid += r.paid;
-      t.commission += r.paid - toReverse(r.paid, r.total, r.rate);
-      if (!r.reversed) t.due += toReverse(r.paid, r.total, r.rate);
+      t.commission += r.paid - toReverse(r.paid, r.total, r.rate, r.fee);
+      if (!r.reversed) t.due += toReverse(r.paid, r.total, r.rate, r.fee);
     }
     return t;
   }, [rows]);
@@ -68,9 +70,9 @@ export default function FinancesPage() {
     const m = new Map<string, { id: string; title: string; due: number; commission: number; items: Row[] }>();
     for (const r of rows) {
       const g = m.get(r.property_id) ?? { id: r.property_id, title: r.title, due: 0, commission: 0, items: [] };
-      g.commission += r.paid - toReverse(r.paid, r.total, r.rate);
+      g.commission += r.paid - toReverse(r.paid, r.total, r.rate, r.fee);
       if (!r.reversed) {
-        g.due += toReverse(r.paid, r.total, r.rate);
+        g.due += toReverse(r.paid, r.total, r.rate, r.fee);
         g.items.push(r);
       }
       m.set(r.property_id, g);
