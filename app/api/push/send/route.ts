@@ -51,7 +51,8 @@ export async function POST(req: Request) {
 
   const { data: subsData, error: subsError } = await db
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth');
+    .select('id, endpoint, p256dh, auth')
+    .is('courier_id', null); // les livreurs ne reçoivent pas les promos
   if (subsError) return NextResponse.json({ error: subsError.message }, { status: 500 });
   const subs = (subsData as Sub[] | null) ?? [];
 
