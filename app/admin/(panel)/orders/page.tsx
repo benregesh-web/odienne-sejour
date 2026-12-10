@@ -286,8 +286,8 @@ export default function OrdersPage() {
                 {!unpaid && (
                   <>
                     <p className="col-span-2 rounded-xl bg-green-50 p-2 text-xs text-green-900">
-                      Commission {o.commission_rate} % : <b>{formatPrice(commissionOf(o.total, o.commission_rate))}</b> · À
-                      reverser au restaurant : <b>{formatPrice(toReverse(o.paid_amount, o.total, o.commission_rate))}</b>
+                      Commission {o.commission_rate} % : <b>{formatPrice(commissionOf(o.total, o.commission_rate, o.courier_id ? o.delivery_fee : 0))}</b> · À
+                      reverser au restaurant : <b>{formatPrice(toReverse(o.paid_amount, o.total, o.commission_rate, o.courier_id ? o.delivery_fee : 0))}</b>
                       {o.owner_paid_at ? ' · ✅ déjà reversé' : ''}
                     </p>
                     <button
