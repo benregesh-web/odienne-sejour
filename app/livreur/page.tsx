@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import DocsForm from '@/components/courier/DocsForm';
+import EarningsPanel from '@/components/courier/EarningsPanel';
 import JobsPanel from '@/components/courier/JobsPanel';
 import { courierDb } from '@/lib/supabase-browser';
 import type { Courier } from '@/lib/types';
@@ -120,6 +121,8 @@ export default function CourierSpacePage() {
       )}
 
       {courier.status === 'valide' && <JobsPanel initialOnline={Boolean(courier.is_online)} />}
+
+      {courier.status === 'valide' && <EarningsPanel />}
 
       {courier.status === 'suspendu' && (
         <div className="space-y-1 rounded-2xl bg-red-50 p-4 text-red-900">
