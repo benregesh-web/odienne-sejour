@@ -33,6 +33,22 @@ export const ownerDb = createClient(
   }
 );
 
+// Client de l'espace livreur : session séparée de l'admin et des propriétaires.
+export const courierDb = createClient(
+  url || 'https://placeholder.supabase.co',
+  anonKey || 'placeholder',
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: 'odienne-courier-auth',
+    },
+  }
+);
+
+export const COURIER_BUCKET = 'courier-docs';
+
 export const BUCKET = 'property-images';
 
 // URL publique -> chemin dans le bucket (pour supprimer le fichier)
