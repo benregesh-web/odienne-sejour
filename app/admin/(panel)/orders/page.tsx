@@ -5,9 +5,10 @@ import { adminDb } from '@/lib/supabase-browser';
 import { commissionOf, formatPrice, toReverse } from '@/lib/format';
 import type { OrderLine } from '@/lib/types';
 import { formatPhone, waLink } from '@/lib/whatsapp';
+import { mapsLink } from '@/lib/delivery';
 import { btn, cardCls } from '@/lib/ui';
 
-type Status = 'en_attente_paiement' | 'nouvelle' | 'en_preparation' | 'en_livraison' | 'livree' | 'annulee';
+type Status = 'en_attente_paiement' | 'nouvelle' | 'en_preparation' | 'prete' | 'en_livraison' | 'livree' | 'annulee';
 
 type Order = {
   id: string;
@@ -26,7 +27,13 @@ type Order = {
   status: Status;
   created_at: string;
   commission_rate: number;
+  dest_lat: number | null;
+  dest_lng: number | null;
+  weight_class: string | null;
+  distance_km: number | null;
   owner_paid_at: string | null;
+  courier_id: string | null;
+  couriers: { full_name: string; phone: string } | null;
   properties: { title: string; phone: string | null } | null;
 };
 
@@ -44,6 +51,7 @@ const STATUS_LABEL: Record<Status, string> = {
   en_attente_paiement: 'Attente paiement',
   nouvelle: 'Nouvelle',
   en_preparation: 'En préparation',
+  prete: 'Prête · attend un livreur',
   en_livraison: 'En livraison',
   livree: 'Livrée',
   annulee: 'Annulée',
@@ -53,6 +61,7 @@ const STATUS_STYLE: Record<Status, string> = {
   en_attente_paiement: 'bg-gray-200 text-gray-700',
   nouvelle: 'bg-orange-100 text-orange-800',
   en_preparation: 'bg-blue-100 text-blue-800',
+  prete: 'bg-yellow-100 text-yellow-800',
   en_livraison: 'bg-purple-100 text-purple-800',
   livree: 'bg-green-100 text-green-800',
   annulee: 'bg-gray-200 text-gray-700',
@@ -61,7 +70,8 @@ const STATUS_STYLE: Record<Status, string> = {
 // Étape suivante d'une commande prise en compte
 const NEXT: Partial<Record<Status, { to: Status; label: string }>> = {
   nouvelle: { to: 'en_preparation', label: '👨‍🍳 En préparation' },
-  en_preparation: { to: 'en_livraison', label: '🛵 Partie en livraison' },
+  en_preparation: { to: 'prete', label: '📦 Prête : appeler un livreur' },
+  prete: { to: 'en_livraison', label: '🛵 Partie en livraison (sans livreur du site)' },
   en_livraison: { to: 'livree', label: '✅ Livrée' },
 };
 
@@ -75,7 +85,7 @@ export default function OrdersPage() {
   const load = useCallback(async () => {
     const { data, error: err } = await adminDb
       .from('orders')
-      .select('*, properties(title, phone)')
+      .select('*, properties(title, phone), couriers(full_name, phone)')
       .order('created_at', { ascending: false })
       .limit(300);
     if (err) setError(err.message);
@@ -93,6 +103,14 @@ export default function OrdersPage() {
     const { error: err } = await adminDb.from('orders').update(patch).eq('id', id);
     setBusyId('');
     if (err) return setError(err.message);
+    if (patch.status === 'prete') {
+      const { data } = await adminDb.auth.getSession();
+      fetch('/api/dispatch/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ orderId: id }),
+      }).catch(() => undefined);
+    }
     load();
   }
 
@@ -122,14 +140,14 @@ export default function OrdersPage() {
   }
 
   const shown = items.filter((o) => {
-    if (filter === 'actives') return ['nouvelle', 'en_preparation', 'en_livraison'].includes(o.status);
+    if (filter === 'actives') return ['nouvelle', 'en_preparation', 'prete', 'en_livraison'].includes(o.status);
     if (filter === 'impayees') return o.status === 'en_attente_paiement';
     return o.status === filter;
   });
   const count = (f: Filter) =>
     items.filter((o) =>
       f === 'actives'
-        ? ['nouvelle', 'en_preparation', 'en_livraison'].includes(o.status)
+        ? ['nouvelle', 'en_preparation', 'prete', 'en_livraison'].includes(o.status)
         : f === 'impayees'
           ? o.status === 'en_attente_paiement'
           : o.status === f
@@ -206,7 +224,17 @@ export default function OrdersPage() {
                   </li>
                 </ul>
                 <p>📍 <b>{o.delivery_address}</b></p>
+                {o.dest_lat != null && o.dest_lng != null && (
+                  <p>
+                    <a href={mapsLink(o.dest_lat, o.dest_lng)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">
+                      🗺️ Ouvrir sur la carte
+                    </a>
+                    {o.distance_km != null && <span> · {o.distance_km} km</span>}
+                    {o.weight_class && o.weight_class !== 'leger' && <span> · colis {o.weight_class}</span>}
+                  </p>
+                )}
                 {o.note && <p>📝 {o.note}</p>}
+                {o.couriers && <p>🛵 Livreur : <b>{o.couriers.full_name}</b> · {formatPhone(o.couriers.phone)}</p>}
                 <p>
                   💰 Total <b>{formatPrice(o.total)}</b> ·{' '}
                   {o.payment_status === 'paye' ? (
