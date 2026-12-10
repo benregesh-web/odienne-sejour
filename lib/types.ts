@@ -26,6 +26,29 @@ export type Property = {
   property_images?: PropertyImage[];
 };
 
+export type CourierStatus = 'incomplet' | 'en_attente' | 'valide' | 'refuse' | 'suspendu';
+
+export type Courier = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  vehicle: 'moto' | 'tricycle';
+  plate: string | null;
+  momo_phone: string | null;
+  momo_operator: string | null;
+  id_front_path: string | null;
+  id_back_path: string | null;
+  selfie_path: string | null;
+  vehicle_papers_path: string | null;
+  plate_photo_path: string | null;
+  status: CourierStatus;
+  refusal_reason: string | null;
+  validated_at: string | null;
+  created_at: string;
+};
+
 export type RoomImage = { id?: string; image_url: string; is_main: boolean };
 
 // Une chambre d'hôtel / une résidence louable (prix et photos propres)
