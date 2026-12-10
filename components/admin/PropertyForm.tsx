@@ -1,5 +1,8 @@
 'use client';
 
+import GpsButton from '@/components/GpsButton';
+import type { GeoPoint } from '@/lib/delivery';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminDb } from '@/lib/supabase-browser';
@@ -34,6 +37,9 @@ export default function PropertyForm({ property }: { property?: Property }) {
   const [delivery, setDelivery] = useState(property?.delivery_enabled ?? false);
   const [fee, setFee] = useState(String(property?.delivery_fee ?? 0));
   const [commission, setCommission] = useState(String(property?.commission_rate ?? 10));
+  const [geo, setGeo] = useState<GeoPoint | null>(
+    property?.lat != null && property?.lng != null ? { lat: property.lat, lng: property.lng } : null
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -89,6 +95,8 @@ export default function PropertyForm({ property }: { property?: Property }) {
       amenities,
       is_active: isActive,
       commission_rate: commissionNum,
+      lat: geo?.lat ?? null,
+      lng: geo?.lng ?? null,
       delivery_enabled: cat.hasMenu ? delivery : false,
       delivery_fee: cat.hasMenu ? feeNum : 0,
     };
@@ -221,6 +229,15 @@ export default function PropertyForm({ property }: { property?: Property }) {
             className={inputCls}
           />
         </label>
+
+        <div className="space-y-2 rounded-xl bg-gray-50 p-3">
+          <p className="text-sm font-semibold text-gray-700">📍 Position GPS du commerce</p>
+          <p className="text-xs text-gray-500">
+            Servez-vous-en pour calculer le prix de livraison. Appuyez sur le bouton quand vous êtes sur place (ou envoyez le
+            lien de cette page à la personne sur place). Jamais visible du public.
+          </p>
+          <GpsButton value={geo} onChange={setGeo} label="📍 Enregistrer la position d’ici" />
+        </div>
 
         <label className="block">
           <span className={labelCls}>Description</span>
