@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const fullName = (body?.fullName ?? '').trim();
   const email = (body?.email ?? '').trim().toLowerCase();
   const password = body?.password ?? '';
-  const vehicle = body?.vehicle === 'tricycle' ? 'tricycle' : 'moto';
+  const vehicle = body?.vehicle === 'tricycle' || body?.vehicle === 'voiture' ? body.vehicle : 'moto';
   let phone = (body?.phone ?? '').replace(/\D/g, '');
   if (phone.length === 10) phone = `225${phone}`;
 
