@@ -39,6 +39,7 @@ export const VEHICLE_LABEL: Record<Vehicle, string> = {
 };
 
 export type Courier = {
+  is_online?: boolean;
   id: string;
   user_id: string;
   full_name: string;
