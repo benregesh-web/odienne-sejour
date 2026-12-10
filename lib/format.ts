@@ -39,10 +39,13 @@ export function todayISO(): string {
 
 // Commission du site sur un montant total (taux en %) et part à reverser au propriétaire
 // (ce qui a été encaissé en ligne, moins la commission).
-export function commissionOf(total: number, rate: number): number {
-  return Math.round((total * rate) / 100);
+// `siteFee` = frais de livraison qui reviennent au site (livraison faite par un livreur Odienné Séjour) :
+// ils ne font pas partie de l'argent du restaurant.
+export function commissionOf(total: number, rate: number, siteFee = 0): number {
+  return Math.round((Math.max(total - siteFee, 0) * rate) / 100);
 }
 
-export function toReverse(paidOnline: number, total: number, rate: number): number {
-  return Math.max(paidOnline - commissionOf(total, rate), 0);
+export function toReverse(paidOnline: number, total: number, rate: number, siteFee = 0): number {
+  const base = Math.max(total - siteFee, 0);
+  return Math.max(Math.min(paidOnline, base) - commissionOf(total, rate, siteFee), 0);
 }
