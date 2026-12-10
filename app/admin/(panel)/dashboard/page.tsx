@@ -154,6 +154,12 @@ export default function DashboardPage() {
         <Link href="/admin/owners" className={btn('light')}>
           🔑 Propriétaires
         </Link>
+        <Link href="/admin/tarifs" className={btn('light')}>
+          🏷️ Tarifs livraison
+        </Link>
+        <Link href="/admin/courses" className={btn('light')}>
+          📦 Courses
+        </Link>
         <Link href="/admin/livreurs" className={`${btn('light')} relative`}>
           🛵 Livreurs
           {pendingCouriers > 0 && (
