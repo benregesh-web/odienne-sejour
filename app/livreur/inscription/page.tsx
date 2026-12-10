@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { courierDb } from '@/lib/supabase-browser';
+import type { Vehicle } from '@/lib/types';
 import { btn, cardCls, inputCls, labelCls } from '@/lib/ui';
 
 // Étape 1 : création du compte. Les papiers s'envoient ensuite dans l'espace livreur.
@@ -11,7 +12,7 @@ export default function CourierSignupPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [vehicle, setVehicle] = useState<'moto' | 'tricycle'>('moto');
+  const [vehicle, setVehicle] = useState<Vehicle>('moto');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -56,9 +57,10 @@ export default function CourierSignupPage() {
         </label>
         <label className="block">
           <span className={labelCls}>Votre engin</span>
-          <select value={vehicle} onChange={(e) => setVehicle(e.target.value as 'moto' | 'tricycle')} className={inputCls}>
+          <select value={vehicle} onChange={(e) => setVehicle(e.target.value as Vehicle)} className={inputCls}>
             <option value="moto">🏍️ Moto</option>
             <option value="tricycle">🛺 Tricycle</option>
+            <option value="voiture">🚗 Voiture</option>
           </select>
         </label>
         <label className="block">
