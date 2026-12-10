@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { courierDb, COURIER_BUCKET } from '@/lib/supabase-browser';
 import { compressImage, imageExtension } from '@/lib/image';
-import type { Courier } from '@/lib/types';
+import type { Courier, Vehicle } from '@/lib/types';
 import { btn, cardCls, inputCls, labelCls } from '@/lib/ui';
 
 type Slot = 'id_front' | 'id_back' | 'selfie' | 'vehicle_papers' | 'plate_photo';
@@ -12,7 +12,7 @@ const SLOTS: { key: Slot; label: string; hint: string; field: keyof Courier }[] 
   { key: 'id_front', label: "Pièce d'identité : recto (face avant)", hint: 'CNI, passeport ou permis. Texte bien lisible.', field: 'id_front_path' },
   { key: 'id_back', label: "Pièce d'identité : verso (face arrière)", hint: 'Le dos de la même pièce.', field: 'id_back_path' },
   { key: 'selfie', label: 'Votre photo (visage)', hint: 'Une photo de vous, de face, en plein jour, sans lunettes de soleil.', field: 'selfie_path' },
-  { key: 'vehicle_papers', label: "Papiers de l'engin (carte grise)", hint: 'Les papiers de la moto ou du tricycle.', field: 'vehicle_papers_path' },
+  { key: 'vehicle_papers', label: "Papiers de l'engin (carte grise)", hint: 'Les papiers de votre moto, tricycle ou voiture.', field: 'vehicle_papers_path' },
   { key: 'plate_photo', label: "Photo de la plaque d'immatriculation", hint: "La plaque de l'engin, chiffres bien visibles.", field: 'plate_photo_path' },
 ];
 
@@ -27,7 +27,7 @@ export default function DocsForm({ courier, onDone }: { courier: Courier; onDone
   const [previews, setPreviews] = useState<Partial<Record<Slot, string>>>({});
   const [name, setName] = useState(courier.full_name);
   const [phone, setPhone] = useState(courier.phone);
-  const [vehicle, setVehicle] = useState<'moto' | 'tricycle'>(courier.vehicle);
+  const [vehicle, setVehicle] = useState<Vehicle>(courier.vehicle);
   const [plate, setPlate] = useState(courier.plate ?? '');
   const [momoPhone, setMomoPhone] = useState(courier.momo_phone ?? '');
   const [momoOp, setMomoOp] = useState(courier.momo_operator ?? 'Orange');
@@ -112,9 +112,10 @@ export default function DocsForm({ courier, onDone }: { courier: Courier; onDone
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className={labelCls}>Votre engin</span>
-            <select value={vehicle} onChange={(e) => setVehicle(e.target.value as 'moto' | 'tricycle')} className={inputCls}>
+            <select value={vehicle} onChange={(e) => setVehicle(e.target.value as Vehicle)} className={inputCls}>
               <option value="moto">🏍️ Moto</option>
               <option value="tricycle">🛺 Tricycle</option>
+              <option value="voiture">🚗 Voiture</option>
             </select>
           </label>
           <label className="block">
