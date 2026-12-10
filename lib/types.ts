@@ -23,6 +23,8 @@ export type Property = {
   delivery_enabled: boolean;
   delivery_fee: number;
   commission_rate?: number;
+  lat?: number | null;
+  lng?: number | null;
   property_images?: PropertyImage[];
 };
 
