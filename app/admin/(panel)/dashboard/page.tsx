@@ -157,6 +157,9 @@ export default function DashboardPage() {
         <Link href="/admin/tarifs" className={btn('light')}>
           🏷️ Tarifs livraison
         </Link>
+        <Link href="/admin/gains-livreurs" className={btn('light')}>
+          💸 Gains livreurs
+        </Link>
         <Link href="/admin/courses" className={btn('light')}>
           📦 Courses
         </Link>
