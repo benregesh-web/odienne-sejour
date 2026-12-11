@@ -226,7 +226,7 @@ export default function OrdersPage() {
                 <p>📍 <b>{o.delivery_address}</b></p>
                 {o.dest_lat != null && o.dest_lng != null && (
                   <p>
-                    <a href={mapsLink(o.dest_lat, o.dest_lng)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">
+                    <a href={mapsLink(o.dest_lat, o.dest_lng) ?? "#"} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">
                       🗺️ Ouvrir sur la carte
                     </a>
                     {o.distance_km != null && <span> · {o.distance_km} km</span>}
