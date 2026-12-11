@@ -81,11 +81,11 @@ export default function CoursesAdminPage() {
             <p>👤 <b>{c.client_name}</b> · {formatPhone(c.client_phone)}</p>
             <p>
               🅰️ {c.pickup_address}{' '}
-              <a href={mapsLink(c.pickup_lat, c.pickup_lng)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">carte</a>
+              <a href={mapsLink(c.pickup_lat, c.pickup_lng) ?? "#"} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">carte</a>
             </p>
             <p>
               🅱️ {c.dropoff_address}{' '}
-              <a href={mapsLink(c.dropoff_lat, c.dropoff_lng)} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">carte</a>
+              <a href={mapsLink(c.dropoff_lat, c.dropoff_lng) ?? "#"} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">carte</a>
             </p>
             <p>📝 {c.description} · {c.weight_class} · {c.distance_km} km</p>
             <p>
