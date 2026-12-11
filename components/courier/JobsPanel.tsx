@@ -153,7 +153,7 @@ export default function JobsPanel({ initialOnline }: { initialOnline: boolean })
                   {j.pickup_address && <p>{j.pickup_address}</p>}
                   <div className="mt-1 flex flex-wrap gap-3 font-bold text-brand-700">
                     {j.pickup_lat != null && j.pickup_lng != null && (
-                      <a href={mapsLink(j.pickup_lat, j.pickup_lng)} target="_blank" rel="noopener noreferrer" className="underline">🗺️ Itinéraire</a>
+                      <a href={mapsLink(j.pickup_lat, j.pickup_lng) ?? "#"} target="_blank" rel="noopener noreferrer" className="underline">🗺️ Itinéraire</a>
                     )}
                     {j.pickup_phone && <a href={`tel:${tel(j.pickup_phone)}`} className="underline">📞 Appeler</a>}
                   </div>
@@ -163,7 +163,7 @@ export default function JobsPanel({ initialOnline }: { initialOnline: boolean })
                   <p>👤 {j.client_name}</p>
                   <div className="mt-1 flex flex-wrap gap-3 font-bold text-brand-700">
                     {j.dropoff_lat != null && j.dropoff_lng != null && (
-                      <a href={mapsLink(j.dropoff_lat, j.dropoff_lng)} target="_blank" rel="noopener noreferrer" className="underline">🗺️ Itinéraire</a>
+                      <a href={mapsLink(j.dropoff_lat, j.dropoff_lng) ?? "#"} target="_blank" rel="noopener noreferrer" className="underline">🗺️ Itinéraire</a>
                     )}
                     <a href={`tel:${tel(j.client_phone)}`} className="underline">📞 {j.client_phone}</a>
                   </div>
