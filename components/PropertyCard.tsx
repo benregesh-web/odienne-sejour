@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Price from '@/components/Price';
 import { CATEGORIES } from '@/lib/categories';
+import { discounted } from '@/lib/promo';
 import type { Property } from '@/lib/types';
 
 type Props = {
@@ -8,9 +9,10 @@ type Props = {
   checkIn?: string;
   checkOut?: string;
   guests?: string;
+  discount?: number;
 };
 
-export default function PropertyCard({ property, checkIn, checkOut, guests }: Props) {
+export default function PropertyCard({ property, checkIn, checkOut, guests, discount = 0 }: Props) {
   const images = property.property_images ?? [];
   const main = images.find((i) => i.is_main) ?? images[0];
   const cat = CATEGORIES[property.type];
@@ -26,8 +28,8 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
   const href = `/property/${property.id}${qs ? `?${qs}` : ''}`;
 
   return (
-    <article className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-white shadow-md">
-      <Link href={href} className="block w-full min-w-0">
+    <article className="overflow-hidden rounded-2xl bg-white shadow-md">
+      <Link href={href} className="block">
         {main ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -44,7 +46,7 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
         )}
       </Link>
 
-      <div className="w-full min-w-0 space-y-2 p-4">
+      <div className="space-y-2 p-4">
         <span className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
           {cat.emoji} {cat.label}
         </span>
@@ -58,8 +60,13 @@ export default function PropertyCard({ property, checkIn, checkOut, guests }: Pr
           </p>
         )}
 
-        <div className="flex w-full min-w-0 items-end justify-between pt-2">
-          <Price property={property} />
+        <div className="flex items-end justify-between pt-2">
+          <div>
+            {discount > 0 && cat.mode === 'stay' && (
+              <span className="block text-xs font-bold text-accent-600">🔥 Promo -{discount} %</span>
+            )}
+            <Price property={discount > 0 && cat.mode === 'stay' ? { ...property, price_per_night: discounted(property.price_per_night, discount) } : property} />
+          </div>
 
           <Link
             href={href}
