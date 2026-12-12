@@ -5,6 +5,7 @@ import Gallery from '@/components/Gallery';
 import Price from '@/components/Price';
 import { CATEGORIES, catalogOf } from '@/lib/categories';
 import { formatPrice, UUID_RE } from '@/lib/format';
+import { discounted } from '@/lib/promo';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   PUBLIC_PROPERTY_COLUMNS,
@@ -55,6 +56,10 @@ export default async function PropertyPage({
 
   const cat = CATEGORIES[property.type];
   const catalog = catalogOf(property.type);
+
+  // Promotion en cours (réduction en %) sur les séjours
+  const discount =
+    cat.mode === 'stay' ? (((await supabase.rpc('property_discount', { p_property_id: property.id })).data as number | null) ?? 0) : 0;
 
   // Menu et commande à livrer (restaurants et services de livraison)
   const menu: MenuItem[] =
@@ -232,7 +237,11 @@ export default async function PropertyPage({
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="text-lg font-extrabold leading-tight">{r.name}</h3>
                         <p className="shrink-0 text-right leading-tight">
-                          <span className="text-xl font-extrabold text-brand-700">{formatPrice(r.price_per_night)}</span>
+                          {discount > 0 && (
+                            <span className="block text-xs font-bold text-gray-400 line-through">{formatPrice(r.price_per_night)}</span>
+                          )}
+                          <span className="text-xl font-extrabold text-brand-700">{formatPrice(discounted(r.price_per_night, discount))}</span>
+                          {discount > 0 && <span className="block text-xs font-bold text-accent-600">🔥 -{discount} %</span>}
                           <span className="block text-xs text-gray-500">/ nuit</span>
                         </p>
                       </div>
@@ -352,7 +361,7 @@ export default async function PropertyPage({
         className="fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
       >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <Price property={property} />
+          <Price property={{ ...property, price_per_night: discounted(property.price_per_night, discount) }} />
           <Link
             href={bookingHref}
             className="flex h-12 flex-1 items-center justify-center rounded-xl bg-accent-500 px-6 text-base font-bold text-white shadow active:bg-accent-600 sm:max-w-xs"
