@@ -255,3 +255,9 @@ Un hôtel ou une résidence peut avoir plusieurs types de chambres, chacun avec 
   - **✋ Déjà payé à la main** : si vous avez payé vous-même (ou si le livreur vous a remis de l'argent).
 - **Virements automatiques** : il faut activer le service « Transferts » sur votre compte CinetPay, puis ajouter dans Vercel la variable `CINETPAY_TRANSFER_PASSWORD` (mot de passe API de votre compte CinetPay) et redéployer. Essayez d'abord avec un petit montant. Sans cela, utilisez « payé à la main ».
 - **Commission** : sur une commande livrée par un livreur du site, les frais de livraison reviennent au site (ils paient le livreur) ; la commission du restaurant se calcule sur les plats seulement.
+
+## 🔥 Promotions avec prix réduit
+
+- Exécuter `promo_prix.sql` dans Supabase.
+- Admin → Promotions : champ **Réduction en %** (il faut choisir l'adresse liée). Tant que la promo est « En ligne » (dates comprises), le prix réduit s'affiche (accueil, fiche, chambres, réservation) et c'est ce prix qui est payé. Le prix barré montre l'ancien prix.
+- La réduction concerne les hôtels et résidences (chambres). Les commandes de repas ne sont pas concernées.
