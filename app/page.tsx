@@ -65,6 +65,10 @@ export default async function HomePage({
 }) {
   const sp = await searchParams;
   const properties = await getProperties(sp);
+  const discountRows = isSupabaseConfigured
+    ? (((await supabase.rpc('active_discounts')).data as { property_id: string; percent: number }[] | null) ?? [])
+    : [];
+  const discounts = new Map<string, number>(discountRows.map((d) => [d.property_id, d.percent] as [string, number]));
   const hasSearch = Boolean(sp.type || sp.check_in || sp.check_out);
 
   return (
@@ -143,6 +147,7 @@ export default async function HomePage({
               checkIn={sp.check_in}
               checkOut={sp.check_out}
               guests={sp.guests}
+              discount={discounts.get(p.id) ?? 0}
             />
           ))}
         </div>
