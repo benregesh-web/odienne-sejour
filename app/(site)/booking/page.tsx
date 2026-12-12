@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import BookingForm from '@/components/BookingForm';
 import { CATEGORIES } from '@/lib/categories';
 import { formatPrice, UUID_RE } from '@/lib/format';
+import { discounted } from '@/lib/promo';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { TYPE_EMOJI, type PropertyType } from '@/lib/types';
 
@@ -74,7 +75,12 @@ export default async function BookingPage({
       if (!room) redirect(`/property/${property.id}#chambres`);
     }
   }
-  const unitPrice = room ? room.price_per_night : property.price_per_night;
+  const discount =
+    type === 'hotel' || type === 'residence'
+      ? (((await supabase.rpc('property_discount', { p_property_id: property.id })).data as number | null) ?? 0)
+      : 0;
+  const basePrice = room ? room.price_per_night : property.price_per_night;
+  const unitPrice = discounted(basePrice, discount);
 
   return (
     <div className="mx-auto max-w-xl px-4 py-5">
@@ -89,8 +95,10 @@ export default async function BookingPage({
         <p className="mt-1 text-gray-600">
           {TYPE_EMOJI[type]} {property.title} ·{' '}
           <span className="font-semibold text-brand-700">
+            {discount > 0 && <span className="mr-1 text-gray-400 line-through">{formatPrice(basePrice)}</span>}
             {formatPrice(unitPrice)}
             {type !== 'restaurant' && ' / nuit'}
+            {discount > 0 && <span className="ml-1 text-accent-600">🔥 -{discount} %</span>}
           </span>
         </p>
         {room && (
