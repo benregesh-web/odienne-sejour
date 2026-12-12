@@ -17,6 +17,7 @@ type Promo = {
   start_date: string | null;
   end_date: string | null;
   last_pushed_at: string | null;
+  discount_percent: number | null;
 };
 
 type PropLite = { id: string; title: string };
@@ -31,6 +32,7 @@ type Draft = {
   is_active: boolean;
   start_date: string;
   end_date: string;
+  discount_percent: string;
 };
 
 const EMPTY: Draft = {
@@ -43,6 +45,7 @@ const EMPTY: Draft = {
   is_active: true,
   start_date: '',
   end_date: '',
+  discount_percent: '',
 };
 
 function stateOf(p: Promo, today: string): { label: string; cls: string } {
@@ -98,6 +101,7 @@ export default function PromotionsPage() {
             is_active: p.is_active,
             start_date: p.start_date ?? '',
             end_date: p.end_date ?? '',
+            discount_percent: p.discount_percent ? String(p.discount_percent) : '',
           }
         : { ...EMPTY, start_date: todayISO() }
     );
@@ -142,7 +146,16 @@ export default function PromotionsPage() {
       return setError('La date de fin doit être après la date de début.');
     }
 
+    const pct = draft.discount_percent.trim() === '' ? null : Math.round(Number(draft.discount_percent));
+    if (pct !== null && (!Number.isFinite(pct) || pct < 1 || pct > 90)) {
+      return setError('La réduction doit être entre 1 et 90 %.');
+    }
+    if (pct !== null && !draft.property_id) {
+      return setError('Pour une réduction, choisissez l’adresse liée.');
+    }
+
     const payload = {
+      discount_percent: pct,
       title: draft.title.trim(),
       message: draft.message.trim(),
       image_url: draft.image_url || null,
@@ -318,6 +331,23 @@ export default function PromotionsPage() {
           </label>
 
           <label className="block">
+            <span className={labelCls}>Réduction en % sur les prix de cette adresse (facultatif)</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={90}
+              value={draft.discount_percent}
+              onChange={(e) => patchDraft({ discount_percent: e.target.value })}
+              placeholder="Ex : 20 pour -20 %"
+              className={inputCls}
+            />
+            <span className="text-xs text-gray-500">
+              Le prix réduit s’affiche sur la fiche, dans la réservation et au paiement, tant que la promo est « En ligne ».
+            </span>
+          </label>
+
+          <label className="block">
             <span className={labelCls}>Lien (facultatif)</span>
             <input
               value={draft.link}
@@ -380,7 +410,7 @@ export default function PromotionsPage() {
           return (
             <li key={p.id} className={`${cardCls} space-y-3`}>
               <div className="flex items-start justify-between gap-2">
-                <p className="font-bold leading-tight">{p.title}</p>
+                <p className="font-bold leading-tight">{p.title}{p.discount_percent ? ` · -${p.discount_percent} %` : ''}</p>
                 <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${st.cls}`}>{st.label}</span>
               </div>
 
