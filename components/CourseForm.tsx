@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import GpsButton from '@/components/GpsButton';
+import LocationPicker from '@/components/LocationPicker';
 import { WEIGHTS, type GeoPoint, type Weight } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -57,7 +57,7 @@ export default function CourseForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!pickupPos || !dropoffPos) return setError('Enregistrez la position du départ et celle de l’arrivée avec les boutons 📍.');
+    if (!pickupPos || !dropoffPos) return setError('Choisissez le départ et l’arrivée sur la carte (ou avec « Ma position »).');
     if (!quote) return setError(quoteError || 'Le prix n’est pas encore calculé. Patientez une seconde.');
 
     setLoading(true);
@@ -104,11 +104,7 @@ export default function CourseForm() {
           <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse de départ</span>
           <input required value={pickup} onChange={(e) => setPickup(e.target.value)} placeholder="Boutique, maison, quartier, repère…" className={field} />
         </label>
-        <GpsButton value={pickupPos} onChange={setPickupPos} label="📍 Je suis au point de départ : utiliser ma position" />
-        <p className="text-xs text-gray-500">
-          Vous n&apos;êtes pas sur place ? Demandez à la personne sur place d&apos;ouvrir ce lien et d&apos;appuyer sur le bouton, ou
-          faites la demande depuis le lieu de départ.
-        </p>
+        <LocationPicker value={pickupPos} onChange={setPickupPos} label="🗺️ Choisir sur la carte" />
       </div>
 
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -117,7 +113,7 @@ export default function CourseForm() {
           <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse d&apos;arrivée</span>
           <input required value={dropoff} onChange={(e) => setDropoff(e.target.value)} placeholder="Maison, chantier, bureau, quartier…" className={field} />
         </label>
-        <GpsButton value={dropoffPos} onChange={setDropoffPos} label="📍 Utiliser ma position (lieu de livraison)" />
+        <LocationPicker value={dropoffPos} onChange={setDropoffPos} label="🗺️ Choisir sur la carte" />
       </div>
 
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -161,7 +157,7 @@ export default function CourseForm() {
             <p className="mt-1 text-xs text-gray-500">Payé en ligne avant le départ (Orange Money, MTN, Moov, Wave ou carte).</p>
           </>
         ) : (
-          <p className="text-sm text-gray-600">{quoteError || 'Le prix s’affiche dès que le départ et l’arrivée sont enregistrés.'}</p>
+          <p className="text-sm text-gray-600">{quoteError || 'Le prix s’affiche dès que vous avez choisi le départ et l’arrivée sur la carte.'}</p>
         )}
       </div>
 
@@ -174,4 +170,3 @@ export default function CourseForm() {
     </form>
   );
 }
-

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import GpsButton from '@/components/GpsButton';
+import LocationPicker from '@/components/LocationPicker';
 import { WEIGHTS, type GeoPoint, type Weight } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -91,7 +91,7 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
     e.preventDefault();
     setError('');
     if (count < 1) return setError(`Choisissez au moins un ${words.item}.`);
-    if (geo && !pos) return setError('Appuyez sur « Utiliser ma position » pour calculer le prix de la livraison.');
+    if (geo && !pos) return setError('Choisissez le lieu de livraison sur la carte pour calculer le prix de la livraison.');
     if (geo && !quote) return setError(quoteError || 'Le prix de la livraison n’est pas encore calculé. Patientez une seconde.');
 
     const items = menu.filter((m) => (qty[m.id] ?? 0) > 0).map((m) => ({ id: m.id, qty: qty[m.id] }));
@@ -199,7 +199,7 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
             <p className="text-sm font-semibold text-brand-900">
               Le prix de la livraison dépend de la distance et du poids.
             </p>
-            <GpsButton value={pos} onChange={setPos} label="📍 Utiliser ma position (lieu de livraison)" />
+            <LocationPicker value={pos} onChange={setPos} label="🗺️ Choisir sur la carte" />
             <label className="block">
               <span className="mb-1 block text-sm font-semibold text-gray-700">Poids de la commande</span>
               <select value={weight} onChange={(e) => setWeight(e.target.value as Weight)} className={field}>
