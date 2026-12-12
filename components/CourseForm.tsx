@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import LocationPicker from '@/components/LocationPicker';
+import QuartierPicker from '@/components/QuartierPicker';
+import { useQuartiers } from '@/lib/quartiers';
 import { WEIGHTS, type GeoPoint, type Weight } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -20,26 +22,32 @@ export default function CourseForm() {
   const [dropoffPos, setDropoffPos] = useState<GeoPoint | null>(null);
   const [description, setDescription] = useState('');
   const [weight, setWeight] = useState<Weight>('leger');
+  const { quartiers } = useQuartiers();
+  const zones = quartiers.length > 0;
+  const [fromQ, setFromQ] = useState('');
+  const [toQ, setToQ] = useState('');
   const [quote, setQuote] = useState<{ fee: number; km: number } | null>(null);
   const [quoteError, setQuoteError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!pickupPos || !dropoffPos) {
+    if (zones ? !fromQ || !toQ : !pickupPos || !dropoffPos) {
       setQuote(null);
       return;
     }
     let active = true;
     setQuoteError('');
-    supabase
-      .rpc('delivery_quote', {
-        p_from_lat: pickupPos.lat,
-        p_from_lng: pickupPos.lng,
-        p_to_lat: dropoffPos.lat,
-        p_to_lng: dropoffPos.lng,
-        p_weight: weight,
-      })
+    Promise.resolve(zones
+      ? supabase.rpc('quartier_quote', { p_from: fromQ, p_to: toQ, p_weight: weight })
+      : supabase.rpc('delivery_quote', {
+          p_from_lat: pickupPos!.lat,
+          p_from_lng: pickupPos!.lng,
+          p_to_lat: dropoffPos!.lat,
+          p_to_lng: dropoffPos!.lng,
+          p_weight: weight,
+        })
+    )
       .then(({ data, error: err }) => {
         if (!active) return;
         if (err) {
@@ -52,26 +60,31 @@ export default function CourseForm() {
     return () => {
       active = false;
     };
-  }, [pickupPos, dropoffPos, weight]);
+  }, [zones, fromQ, toQ, pickupPos, dropoffPos, weight]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!pickupPos || !dropoffPos) return setError('Choisissez le départ et l’arrivée sur la carte (ou avec « Ma position »).');
+    const qa = quartiers.find((q) => q.id === fromQ);
+    const qb = quartiers.find((q) => q.id === toQ);
+    if (zones && (!qa || !qb)) return setError('Choisissez le quartier de départ et celui d’arrivée.');
+    if (!zones && (!pickupPos || !dropoffPos)) return setError('Choisissez le départ et l’arrivée sur la carte (ou avec « Ma position »).');
     if (!quote) return setError(quoteError || 'Le prix n’est pas encore calculé. Patientez une seconde.');
 
     setLoading(true);
     const { data, error: rpcError } = await supabase.rpc('create_course', {
       p_client_name: name.trim(),
       p_client_phone: phone,
-      p_pickup_address: pickup.trim(),
-      p_pickup_lat: pickupPos.lat,
-      p_pickup_lng: pickupPos.lng,
-      p_dropoff_address: dropoff.trim(),
-      p_dropoff_lat: dropoffPos.lat,
-      p_dropoff_lng: dropoffPos.lng,
+      p_pickup_address: zones && qa ? `${qa.name} — ${pickup.trim()}` : pickup.trim(),
+      p_pickup_lat: zones && qa ? qa.lat : pickupPos!.lat,
+      p_pickup_lng: zones && qa ? qa.lng : pickupPos!.lng,
+      p_dropoff_address: zones && qb ? `${qb.name} — ${dropoff.trim()}` : dropoff.trim(),
+      p_dropoff_lat: zones && qb ? qb.lat : dropoffPos!.lat,
+      p_dropoff_lng: zones && qb ? qb.lng : dropoffPos!.lng,
       p_description: description.trim(),
       p_weight: weight,
+      p_from_quartier: zones ? fromQ : null,
+      p_to_quartier: zones ? toQ : null,
     });
     if (rpcError || !data) {
       setLoading(false);
@@ -100,26 +113,40 @@ export default function CourseForm() {
     <form onSubmit={onSubmit} className="space-y-4 pb-6">
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold">1. Où récupérer le colis ?</h2>
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse de départ</span>
-          <input required value={pickup} onChange={(e) => setPickup(e.target.value)} placeholder="Boutique, maison, quartier, repère…" className={field} />
-        </label>
-        <LocationPicker value={pickupPos} onChange={setPickupPos} label="🗺️ Choisir sur la carte" />
+        {zones ? (
+          <QuartierPicker quartiers={quartiers} quartierId={fromQ} onQuartier={setFromQ} detail={pickup} onDetail={setPickup}
+            quartierLabel="Quartier de départ" detailLabel="Précision (repère, nom de la boutique…)" />
+        ) : (
+          <>
+            <label className="block">
+              <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse de départ</span>
+              <input required value={pickup} onChange={(e) => setPickup(e.target.value)} placeholder="Boutique, maison, quartier, repère…" className={field} />
+            </label>
+            <LocationPicker value={pickupPos} onChange={setPickupPos} label="🗺️ Choisir sur la carte" />
+          </>
+        )}
       </div>
 
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold">2. Où livrer ?</h2>
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse d&apos;arrivée</span>
-          <input required value={dropoff} onChange={(e) => setDropoff(e.target.value)} placeholder="Maison, chantier, bureau, quartier…" className={field} />
-        </label>
-        <LocationPicker value={dropoffPos} onChange={setDropoffPos} label="🗺️ Choisir sur la carte" />
+        {zones ? (
+          <QuartierPicker quartiers={quartiers} quartierId={toQ} onQuartier={setToQ} detail={dropoff} onDetail={setDropoff}
+            quartierLabel="Quartier d’arrivée" detailLabel="Précision (repère, maison, chantier…)" />
+        ) : (
+          <>
+            <label className="block">
+              <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse d&apos;arrivée</span>
+              <input required value={dropoff} onChange={(e) => setDropoff(e.target.value)} placeholder="Maison, chantier, bureau, quartier…" className={field} />
+            </label>
+            <LocationPicker value={dropoffPos} onChange={setDropoffPos} label="🗺️ Choisir sur la carte" />
+          </>
+        )}
       </div>
 
       <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold">3. Le colis</h2>
         <label className="block">
-          <span className="mb-1 block text-sm font-semibold text-gray-700">Qu&apos;faut-il transporter ?</span>
+          <span className="mb-1 block text-sm font-semibold text-gray-700">Que faut-il transporter ?</span>
           <textarea required rows={2} value={description} onChange={(e) => setDescription(e.target.value)}
             placeholder="Ex : un sac de riz, des documents, un colis fermé…"
             className="w-full rounded-xl border-2 border-gray-200 bg-white p-3 focus:border-brand-600 focus:outline-none" />
@@ -157,7 +184,7 @@ export default function CourseForm() {
             <p className="mt-1 text-xs text-gray-500">Payé en ligne avant le départ (Orange Money, MTN, Moov, Wave ou carte).</p>
           </>
         ) : (
-          <p className="text-sm text-gray-600">{quoteError || 'Le prix s’affiche dès que vous avez choisi le départ et l’arrivée sur la carte.'}</p>
+          <p className="text-sm text-gray-600">{quoteError || 'Le prix s’affiche dès que vous avez choisi le départ et l’arrivée.'}</p>
         )}
       </div>
 

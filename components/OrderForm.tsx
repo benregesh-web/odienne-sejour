@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import LocationPicker from '@/components/LocationPicker';
+import QuartierPicker from '@/components/QuartierPicker';
+import { useQuartiers } from '@/lib/quartiers';
 import { WEIGHTS, type GeoPoint, type Weight } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -26,6 +28,8 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
   const [note, setNote] = useState('');
   const [mode, setMode] = useState<'moitie' | 'totale'>('moitie');
   const [pos, setPos] = useState<GeoPoint | null>(null);
+  const { quartiers } = useQuartiers();
+  const [quartierId, setQuartierId] = useState('');
   const [weight, setWeight] = useState<Weight>('leger');
   const [quote, setQuote] = useState<{ fee: number; km: number } | null>(null);
   const [quoteError, setQuoteError] = useState('');
@@ -44,21 +48,24 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
   }, [menu, qty]);
 
   // Prix de la livraison selon la distance et le poids (si le commerce a une position GPS)
-  const geo = Boolean(property.geo);
+  const zones = quartiers.length > 0;
+  const geo = Boolean(property.geo) || zones;
   useEffect(() => {
-    if (!geo || !pos) {
+    if (!geo || (zones ? !quartierId : !pos)) {
       setQuote(null);
       return;
     }
     let active = true;
     setQuoteError('');
-    supabase
-      .rpc('delivery_quote_for_property', {
-        p_property_id: property.id,
-        p_to_lat: pos.lat,
-        p_to_lng: pos.lng,
-        p_weight: weight,
-      })
+    Promise.resolve(zones
+      ? supabase.rpc('quartier_quote_for_property', { p_property_id: property.id, p_to: quartierId, p_weight: weight })
+      : supabase.rpc('delivery_quote_for_property', {
+          p_property_id: property.id,
+          p_to_lat: pos!.lat,
+          p_to_lng: pos!.lng,
+          p_weight: weight,
+        })
+    )
       .then(({ data, error: err }) => {
         if (!active) return;
         if (err) {
@@ -72,7 +79,7 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
     return () => {
       active = false;
     };
-  }, [geo, pos, weight, property.id]);
+  }, [geo, zones, quartierId, pos, weight, property.id]);
 
   const deliveryFee = geo ? quote?.fee ?? 0 : property.delivery_fee;
   const total = subtotal + deliveryFee;
@@ -91,7 +98,8 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
     e.preventDefault();
     setError('');
     if (count < 1) return setError(`Choisissez au moins un ${words.item}.`);
-    if (geo && !pos) return setError('Choisissez le lieu de livraison sur la carte pour calculer le prix de la livraison.');
+    if (zones && !quartierId) return setError('Choisissez votre quartier pour calculer le prix de la livraison.');
+    if (geo && !zones && !pos) return setError('Choisissez le lieu de livraison sur la carte pour calculer le prix de la livraison.');
     if (geo && !quote) return setError(quoteError || 'Le prix de la livraison n’est pas encore calculé. Patientez une seconde.');
 
     const items = menu.filter((m) => (qty[m.id] ?? 0) > 0).map((m) => ({ id: m.id, qty: qty[m.id] }));
@@ -101,13 +109,14 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
       p_property_id: property.id,
       p_client_name: name.trim(),
       p_client_phone: phone,
-      p_address: address.trim(),
+      p_address: zones ? `${quartiers.find((q) => q.id === quartierId)?.name ?? ''} — ${address.trim()}` : address.trim(),
       p_note: note.trim(),
       p_items: items,
       p_pay_mode: mode,
-      p_lat: geo ? pos?.lat ?? null : null,
-      p_lng: geo ? pos?.lng ?? null : null,
+      p_lat: geo && !zones ? pos?.lat ?? null : null,
+      p_lng: geo && !zones ? pos?.lng ?? null : null,
       p_weight: weight,
+      p_quartier: zones ? quartierId : null,
     });
 
     if (rpcError || !data) {
@@ -189,17 +198,22 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
           <input required type="tel" inputMode="tel" autoComplete="tel" value={phone}
             onChange={(e) => setPhone(e.target.value)} placeholder="07 00 00 00 00" className={field} />
         </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse de livraison</span>
-          <input required value={address} onChange={(e) => setAddress(e.target.value)}
-            placeholder="Maison, chantier, quartier, repère connu…" className={field} />
-        </label>
+        {zones ? (
+          <QuartierPicker quartiers={quartiers} quartierId={quartierId} onQuartier={setQuartierId} detail={address} onDetail={setAddress}
+            quartierLabel="Votre quartier" detailLabel="Précision de l’adresse (obligatoire)" />
+        ) : (
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-gray-700">Adresse de livraison</span>
+            <input required value={address} onChange={(e) => setAddress(e.target.value)}
+              placeholder="Maison, chantier, quartier, repère connu…" className={field} />
+          </label>
+        )}
         {geo && (
           <div className="space-y-3 rounded-xl bg-brand-50 p-3">
             <p className="text-sm font-semibold text-brand-900">
               Le prix de la livraison dépend de la distance et du poids.
             </p>
-            <LocationPicker value={pos} onChange={setPos} label="🗺️ Choisir sur la carte" />
+            {!zones && <LocationPicker value={pos} onChange={setPos} label="🗺️ Choisir sur la carte" />}
             <label className="block">
               <span className="mb-1 block text-sm font-semibold text-gray-700">Poids de la commande</span>
               <select value={weight} onChange={(e) => setWeight(e.target.value as Weight)} className={field}>
@@ -212,13 +226,11 @@ export default function OrderForm({ property, menu, words = { pick: 'Choisissez 
             </label>
             {quote && (
               <p className="text-sm font-bold text-brand-800">
-                🛵 Livraison : {formatPrice(quote.fee)} ({quote.km} km)
+                🛵 Livraison : {formatPrice(quote.fee)}{quote.km ? ` (${quote.km} km)` : ''}
               </p>
             )}
             {quoteError && <p className="text-sm font-medium text-red-700">⚠️ {quoteError}</p>}
-            <p className="text-xs text-gray-500">
-              Placez-vous à l&apos;endroit où vous voulez être livré avant d&apos;appuyer sur le bouton.
-            </p>
+
           </div>
         )}
         <label className="block">
