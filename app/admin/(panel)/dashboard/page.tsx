@@ -154,6 +154,9 @@ export default function DashboardPage() {
         <Link href="/admin/owners" className={btn('light')}>
           🔑 Propriétaires
         </Link>
+        <Link href="/admin/quartiers" className={btn('light')}>
+          🏘️ Quartiers
+        </Link>
         <Link href="/admin/tarifs" className={btn('light')}>
           🏷️ Tarifs livraison
         </Link>
