@@ -27,6 +27,7 @@ const FIELDS: { key: keyof Settings; label: string; help: string; unit: string }
 
 export default function TarifsPage() {
   const [vals, setVals] = useState<Record<string, string>>({});
+  const [pricingMode, setPricingMode] = useState<'auto' | 'fixe'>('auto');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -40,7 +41,8 @@ export default function TarifsPage() {
       .maybeSingle()
       .then(({ data, error: err }) => {
         if (err) setError(err.message);
-        const row = (data as Settings | null) ?? null;
+        const row = (data as (Settings & { pricing_mode?: string }) | null) ?? null;
+        setPricingMode(row?.pricing_mode === 'fixe' ? 'fixe' : 'auto');
         if (row) setVals(Object.fromEntries(FIELDS.map((f) => [f.key, String(row[f.key])])));
         setLoading(false);
       });
@@ -61,7 +63,7 @@ export default function TarifsPage() {
     setSaving(true);
     const { error: err } = await adminDb
       .from('delivery_settings')
-      .update({ ...payload, updated_at: new Date().toISOString() })
+      .update({ ...payload, pricing_mode: pricingMode, updated_at: new Date().toISOString() })
       .eq('id', 1);
     setSaving(false);
     if (err) return setError(err.message);
@@ -87,6 +89,27 @@ export default function TarifsPage() {
         <p>Chargement…</p>
       ) : (
         <form onSubmit={save} className={`${cardCls} space-y-4`}>
+          <div className="space-y-2">
+            <p className={labelCls}>Comment calculer le prix entre quartiers ?</p>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-gray-200 p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+              <input type="radio" name="mode" checked={pricingMode === 'auto'} onChange={() => setPricingMode('auto')} className="mt-1 h-5 w-5" />
+              <span>
+                <b>Calcul automatique</b>
+                <span className="block text-xs text-gray-600">Selon la distance entre les quartiers et les tarifs ci-dessous.</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-gray-200 p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+              <input type="radio" name="mode" checked={pricingMode === 'fixe'} onChange={() => setPricingMode('fixe')} className="mt-1 h-5 w-5" />
+              <span>
+                <b>Prix écrit par moi (fixe)</b>
+                <span className="block text-xs text-gray-600">
+                  Vous écrivez un prix pour chaque quartier (page Quartiers). Pour un colis : on prend le prix le plus élevé
+                  entre le départ et l’arrivée. Pour une commande : le prix du quartier du client. Les suppléments de poids
+                  s’ajoutent. Un quartier sans prix reste en calcul automatique.
+                </span>
+              </span>
+            </label>
+          </div>
           {FIELDS.map((f) => (
             <label key={f.key} className="block">
               <span className={labelCls}>{f.label}</span>
