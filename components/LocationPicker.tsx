@@ -13,9 +13,10 @@ type LMap = {
   invalidateSize(): void;
 };
 type LMarker = { setLatLng(c: [number, number]): LMarker; addTo(m: LMap): LMarker };
+type LLayer = { addTo(m: LMap): LLayer; remove(): LLayer };
 type LNS = {
   map(el: HTMLElement, opts?: Record<string, unknown>): LMap;
-  tileLayer(url: string, opts: Record<string, unknown>): { addTo(m: LMap): unknown };
+  tileLayer(url: string, opts: Record<string, unknown>): LLayer;
   marker(c: [number, number]): LMarker;
 };
 
@@ -71,6 +72,8 @@ export default function LocationPicker({
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LMap | null>(null);
   const markerRef = useRef<LMarker | null>(null);
+  const layersRef = useRef<{ plan: LLayer; sat: LLayer; labels: LLayer } | null>(null);
+  const [satellite, setSatellite] = useState(false);
   const valueRef = useRef<GeoPoint | null>(value);
   const onChangeRef = useRef<(p: GeoPoint) => void>(onChange);
   valueRef.current = value;
@@ -86,10 +89,21 @@ export default function LocationPicker({
         if (cancelled || !box.current) return;
         const start: [number, number] = valueRef.current ? [valueRef.current.lat, valueRef.current.lng] : ODIENNE;
         const map = L.map(box.current, { zoomControl: true }).setView(start, valueRef.current ? 17 : 14);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const plan = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
           attribution: '© OpenStreetMap',
-        }).addTo(map);
+        });
+        // Vue satellite (maisons, routes, arbres) + noms des lieux par-dessus
+        const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          maxNativeZoom: 18,
+          attribution: 'Imagerie © Esri',
+        });
+        const labels = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+          { maxZoom: 19, maxNativeZoom: 17 }
+        );
+        layersRef.current = { plan, sat, labels };
         const marker = L.marker(start);
         if (valueRef.current) marker.addTo(map);
         map.on('click', (e) => {
@@ -97,6 +111,7 @@ export default function LocationPicker({
         });
         mapRef.current = map;
         markerRef.current = marker;
+        plan.addTo(map);
         setTimeout(() => map.invalidateSize(), 100);
         setReady(true);
       })
@@ -106,9 +121,27 @@ export default function LocationPicker({
       mapRef.current?.remove();
       mapRef.current = null;
       markerRef.current = null;
+      layersRef.current = null;
+      setSatellite(false);
       setReady(false);
     };
   }, [open]);
+
+  // Plan ou satellite
+  useEffect(() => {
+    const map = mapRef.current;
+    const layers = layersRef.current;
+    if (!ready || !map || !layers) return;
+    layers.plan.remove();
+    layers.sat.remove();
+    layers.labels.remove();
+    if (satellite) {
+      layers.sat.addTo(map);
+      layers.labels.addTo(map);
+    } else {
+      layers.plan.addTo(map);
+    }
+  }, [satellite, ready]);
 
   // Le repère suit l'endroit choisi
   useEffect(() => {
@@ -156,9 +189,18 @@ export default function LocationPicker({
       {open && (
         <div className="space-y-1">
           <p className="text-xs text-gray-600">
-            Déplacez la carte, zoomez, puis <b>touchez l’endroit exact</b>. Un repère s’affiche.
+            Déplacez la carte, zoomez, puis <b>touchez l’endroit exact</b>. Le bouton 🛰️ montre les maisons et les routes.
           </p>
-          <div ref={box} className="h-72 w-full overflow-hidden rounded-xl border border-gray-300 bg-gray-100" />
+          <div className="relative">
+            <div ref={box} className="h-72 w-full overflow-hidden rounded-xl border border-gray-300 bg-gray-100" />
+            <button
+              type="button"
+              onClick={() => setSatellite((s) => !s)}
+              className="absolute bottom-2 left-2 z-[1000] rounded-lg bg-white px-3 py-2 text-xs font-bold text-gray-800 shadow-md ring-1 ring-gray-300 active:bg-gray-100"
+            >
+              {satellite ? '🗺️ Plan' : '🛰️ Satellite (maisons, routes)'}
+            </button>
+          </div>
           {value && (
             <button
               type="button"
