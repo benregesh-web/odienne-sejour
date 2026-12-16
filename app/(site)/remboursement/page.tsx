@@ -7,9 +7,8 @@ export default function RemboursementPage() {
     <LegalPage title="Politique de remboursement et d’annulation" updated="décembre 2026">
       <h2>Hôtels et résidences (réservations)</h2>
       <ul>
-        <li>Annulation plus de 48 heures avant l’arrivée : remboursement de 100 % des sommes payées en ligne.</li>
+        <li>Annulation plus de 48 heures avant l’arrivée : remboursement de 75 % des sommes payées en ligne.</li>
         <li>Annulation entre 24 et 48 heures avant l’arrivée : remboursement de 50 %.</li>
-        <li>Annulation moins de 24 heures avant l’arrivée, ou non-présentation : pas de remboursement.</li>
         <li>Si l’établissement ne peut pas vous accueillir, vous êtes remboursé intégralement.</li>
       </ul>
 
