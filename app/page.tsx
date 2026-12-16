@@ -82,8 +82,8 @@ export default async function HomePage({
             dans votre poche 🌿
           </h1>
           <p className="mb-4 text-sm text-brand-100">
-            Séjours, restaurants, pressing, supermarché, immobilier et services. Sans compte, payez
-            en espèces sur place.
+            Séjours, restaurants, pressing, supermarché, immobilier et services. Réservez et payez en
+            ligne par Mobile Money / Carte, ou en espèces sur place.
           </p>
 
           <SearchForm
