@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import PromoLayer from '@/components/PromoLayer';
-import { waLink } from '@/lib/whatsapp';
+import { formatPhone, normalizePhone, waLink } from '@/lib/whatsapp';
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
   // Numéro WhatsApp général du site (facultatif, voir README)
@@ -8,6 +8,10 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
     'Bonjour, je vous contacte depuis Odienné Séjour.'
   );
+
+  const phoneDigits = normalizePhone(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
+  const phone = phoneDigits.length >= 8 ? formatPhone(phoneDigits) : null;
+  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -30,6 +34,20 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         <Link href="/livreur" className="mt-3 inline-block font-semibold text-orange-300 underline">
           🛵 Devenir livreur Odienné Séjour
         </Link>
+        <p className="mt-3 text-brand-100/90">Odienné, Côte d’Ivoire</p>
+        {(phone || email) && (
+          <p className="mt-1 text-brand-100/90">
+            {phone && <a href={`tel:+${phoneDigits}`} className="underline">📞 {phone}</a>}
+            {phone && email && ' · '}
+            {email && <a href={`mailto:${email}`} className="underline">✉️ {email}</a>}
+          </p>
+        )}
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-brand-100">
+          <Link href="/conditions" className="underline">Conditions générales</Link>
+          <Link href="/remboursement" className="underline">Remboursement et annulation</Link>
+          <Link href="/confidentialite" className="underline">Confidentialité</Link>
+        </p>
+        <p className="mt-3 text-xs text-brand-100/70">Paiements sécurisés par Paystack : Mobile Money et carte.</p>
         {contact && (
           <a
             href={contact}
