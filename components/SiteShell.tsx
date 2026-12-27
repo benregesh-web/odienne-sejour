@@ -16,6 +16,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
+      {/* Anti-débordement : aucun élément ne peut élargir la page sur téléphone */}
+      <style>{'html,body{overflow-x:clip;max-width:100%}'}</style>
       <header className="sticky top-0 z-30 bg-brand-600 text-white shadow">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Link href="/" className="text-lg font-extrabold tracking-tight">
@@ -26,7 +28,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <VisitTracker />
-      <main className="flex-1">{children}</main>
+      <main className="min-w-0 max-w-full flex-1 overflow-x-clip">{children}</main>
 
       <footer className="mt-10 bg-brand-900 px-4 py-6 text-center text-sm text-brand-100">
         <p className="font-semibold">Odienné Séjour</p>
