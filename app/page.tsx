@@ -74,7 +74,7 @@ export default async function HomePage({
     ? (((
         await supabase
           .from('announcements')
-          .select('id, title, body, kind, emoji, link')
+          .select('id, title, body, kind, emoji, link, media_url, media_type')
           .order('sort_order', { ascending: true })
           .order('created_at', { ascending: false })
           .limit(10)
