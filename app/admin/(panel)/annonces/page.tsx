@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { adminDb } from '@/lib/supabase-browser';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { adminDb, BUCKET, removeFromStorage } from '@/lib/supabase-browser';
+import { compressImage, imageExtension } from '@/lib/image';
 import { btn, cardCls, inputCls, labelCls, textareaCls } from '@/lib/ui';
 
 type Ann = {
@@ -11,6 +12,8 @@ type Ann = {
   kind: string;
   emoji: string | null;
   link: string | null;
+  media_url: string | null;
+  media_type: string | null;
   is_active: boolean;
   start_date: string | null;
   end_date: string | null;
@@ -24,6 +27,8 @@ type Draft = {
   kind: string;
   emoji: string;
   link: string;
+  media_url: string;
+  media_type: string;
   is_active: boolean;
   start_date: string;
   end_date: string;
@@ -36,6 +41,8 @@ const EMPTY: Draft = {
   kind: 'info',
   emoji: '',
   link: '',
+  media_url: '',
+  media_type: '',
   is_active: true,
   start_date: '',
   end_date: '',
@@ -57,6 +64,8 @@ export default function AnnoncesPage() {
   const [sendingId, setSendingId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await adminDb
@@ -85,12 +94,45 @@ export default function AnnoncesPage() {
             kind: a.kind,
             emoji: a.emoji ?? '',
             link: a.link ?? '',
+            media_url: a.media_url ?? '',
+            media_type: a.media_type ?? '',
             is_active: a.is_active,
             start_date: a.start_date ?? '',
             end_date: a.end_date ?? '',
           }
         : EMPTY
     );
+  }
+
+  async function uploadMedia(files: FileList | null) {
+    const file = files?.[0];
+    if (!file || !draft) return;
+    setError('');
+    setUploading(true);
+    try {
+      const isVideo = file.type.startsWith('video/');
+      let body: Blob = file;
+      let ext = '';
+      if (isVideo) {
+        if (file.size > 45 * 1024 * 1024) throw new Error('Vidéo trop lourde (maximum 45 Mo). Raccourcissez-la.');
+        ext = file.type.includes('webm') ? 'webm' : file.type.includes('quicktime') ? 'mov' : 'mp4';
+      } else {
+        body = await compressImage(file, 1400);
+        ext = imageExtension(body) ?? '';
+        if (!ext) throw new Error('Format non accepté (photo JPG, PNG, WebP ou vidéo MP4).');
+      }
+      const path = `annonces/annonce-${Date.now()}.${ext}`;
+      const { error: upError } = await adminDb.storage
+        .from(BUCKET)
+        .upload(path, body, { contentType: body.type || file.type, cacheControl: '31536000' });
+      if (upError) throw new Error(upError.message);
+      const url = adminDb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      setDraft((d) => (d ? { ...d, media_url: url, media_type: isVideo ? 'video' : 'image' } : d));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Le fichier n'a pas pu être envoyé.");
+    }
+    setUploading(false);
+    if (fileInput.current) fileInput.current.value = '';
   }
 
   async function onSave(e: React.FormEvent) {
@@ -105,6 +147,8 @@ export default function AnnoncesPage() {
       kind: draft.kind,
       emoji: draft.emoji.trim() || null,
       link: draft.link.trim() || null,
+      media_url: draft.media_url || null,
+      media_type: draft.media_url ? draft.media_type || null : null,
       is_active: draft.is_active,
       start_date: draft.start_date || null,
       end_date: draft.end_date || null,
@@ -129,6 +173,7 @@ export default function AnnoncesPage() {
     if (!window.confirm(`Supprimer « ${a.title} » ?`)) return;
     const { error: err } = await adminDb.from('announcements').delete().eq('id', a.id);
     if (err) return setError(err.message);
+    await removeFromStorage([a.media_url]);
     await load();
   }
 
@@ -228,6 +273,42 @@ export default function AnnoncesPage() {
             />
           </label>
 
+          <div>
+            <span className={labelCls}>Photo ou vidéo (facultatif)</span>
+            {draft.media_url && draft.media_type === 'video' && (
+              <video src={draft.media_url} controls playsInline className="mb-2 w-full rounded-xl bg-black" />
+            )}
+            {draft.media_url && draft.media_type === 'image' && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={draft.media_url} alt="" className="mb-2 max-h-48 w-full rounded-xl object-cover" />
+            )}
+            <input
+              ref={fileInput}
+              id="annonce-media"
+              type="file"
+              accept="image/*,video/mp4,video/webm,video/quicktime"
+              className="sr-only"
+              onChange={(e) => uploadMedia(e.target.files)}
+            />
+            <div className="flex gap-2">
+              <label
+                htmlFor="annonce-media"
+                className={`${btn('light', 'sm')} cursor-pointer ${uploading ? 'pointer-events-none opacity-60' : ''}`}
+              >
+                {uploading ? '⏳ Envoi…' : draft.media_url ? '🔁 Changer' : '📷 Photo / 🎬 Vidéo'}
+              </label>
+              {draft.media_url && (
+                <button
+                  type="button"
+                  className={btn('light', 'sm')}
+                  onClick={() => setDraft({ ...draft, media_url: '', media_type: '' })}
+                >
+                  Retirer
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className={labelCls}>Emoji (facultatif)</span>
@@ -281,7 +362,7 @@ export default function AnnoncesPage() {
           </label>
 
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className={`${btn('orange')} flex-1`}>
+            <button type="submit" disabled={saving || uploading} className={`${btn('orange')} flex-1`}>
               {saving ? 'Enregistrement…' : 'Enregistrer'}
             </button>
             <button type="button" onClick={() => setDraft(null)} className={btn('light')}>
