@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import PromoLayer from '@/components/PromoLayer';
+import VisitTracker from '@/components/VisitTracker';
 import { formatPhone, normalizePhone, waLink } from '@/lib/whatsapp';
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
+      <VisitTracker />
       <main className="flex-1">{children}</main>
 
       <footer className="mt-10 bg-brand-900 px-4 py-6 text-center text-sm text-brand-100">
@@ -31,6 +33,9 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         <p className="mt-1 text-brand-100/80">
           Hôtels · Résidences · Restaurants · Pressing · Supermarché · Immobilier · Services à Odienné
         </p>
+        <Link href="/services" className="mt-3 block font-semibold text-orange-300 underline">
+          🛠️ Nos services : application, site web, publier une annonce
+        </Link>
         <Link href="/livreur" className="mt-3 inline-block font-semibold text-orange-300 underline">
           🛵 Devenir livreur Odienné Séjour
         </Link>
