@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { todayISO } from '@/lib/format';
-import { CATEGORIES, TYPE_ORDER, isPropertyType, type PropertyType } from '@/lib/categories';
+import { CATEGORIES, TYPE_ORDER, isPropertyType } from '@/lib/categories';
 
 type Props = {
   type?: string;
@@ -15,9 +15,10 @@ type Props = {
 // pour les séjours et restaurants : un pressing ou un terrain n'en a pas besoin.
 export default function SearchForm({ type = '', checkIn = '', checkOut = '', guests = '2' }: Props) {
   const today = todayISO();
-  const [selected, setSelected] = useState<PropertyType | ''>(isPropertyType(type) ? type : '');
+  const [selected, setSelected] = useState(isPropertyType(type) ? type : '');
 
-  const showStayFields = selected === '' || CATEGORIES[selected].mode !== 'request';
+  // Dates et personnes : seulement quand on choisit Hôtel ou Résidence
+  const showStayFields = selected !== '' && CATEGORIES[selected].mode === 'stay';
 
   const options: { value: string; label: string; emoji: string }[] = [
     { value: '', label: 'Tout', emoji: '✨' },
@@ -25,13 +26,13 @@ export default function SearchForm({ type = '', checkIn = '', checkOut = '', gue
   ];
 
   return (
-    <form action="/" method="get" className="w-full min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl bg-white p-4 shadow-lg">
-      <fieldset className="w-full min-w-0 max-w-full">
+    <form action="/" method="get" className="space-y-4 rounded-2xl bg-white p-4 shadow-lg">
+      <fieldset>
         <legend className="mb-2 text-sm font-semibold text-gray-700">Que cherchez-vous ?</legend>
         {/* Défilement horizontal : on glisse pour voir toutes les catégories */}
-        <div className="relative flex w-full min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {options.map((o) => (
-            <label key={o.value} className="relative shrink-0 cursor-pointer">
+            <label key={o.value} className="shrink-0 cursor-pointer">
               <input
                 type="radio"
                 name="type"
