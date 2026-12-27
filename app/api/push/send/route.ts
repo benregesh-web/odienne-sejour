@@ -11,8 +11,7 @@ type Sub = { id: string; endpoint: string; p256dh: string; auth: string };
 
 // Envoie une promo en notification à tous les abonnés.
 // - Réservé à l'admin (jeton de connexion vérifié + table admins).
-// - Sans clés VAPID : MODE TEST, rien n'est envoyé, on compte seulement les abonnés.
-// - Avec clés VAPID : envoi réel, maximum 1 promo par jour pour ne pas spammer.
+// - Envoi réel à TOUS les abonnés, sans limite quotidienne.
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -37,44 +36,73 @@ export async function POST(req: Request) {
   const { data: admin } = await db.from('admins').select('id').eq('id', userData.user.id).maybeSingle();
   if (!admin) return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
 
-  const body = (await req.json().catch(() => null)) as { promoId?: string } | null;
-  if (!body?.promoId || !UUID_RE.test(body.promoId)) {
-    return NextResponse.json({ error: 'Promotion invalide.' }, { status: 400 });
+  const body = (await req.json().catch(() => null)) as {
+    promoId?: string;
+    announcementId?: string;
+    title?: string;
+    message?: string;
+    url?: string;
+  } | null;
+
+  // Contenu à envoyer : une promo, une annonce « À la une », ou un message libre
+  let title = '';
+  let text = '';
+  let target = '/';
+  let image: string | undefined;
+  let table: 'promotions' | 'announcements' | null = null;
+  let rowId = '';
+
+  if (body?.promoId) {
+    if (!UUID_RE.test(body.promoId)) return NextResponse.json({ error: 'Promotion invalide.' }, { status: 400 });
+    const { data: promo } = await db
+      .from('promotions')
+      .select('id, title, message, link, image_url, property_id')
+      .eq('id', body.promoId)
+      .maybeSingle();
+    if (!promo) return NextResponse.json({ error: 'Promotion introuvable.' }, { status: 404 });
+    title = promo.title;
+    text = String(promo.message).replace(/\s*\[lien\]\.?/g, '').trim();
+    target = promo.link || (promo.property_id ? `/property/${promo.property_id}` : '/');
+    image = promo.image_url || undefined;
+    table = 'promotions';
+    rowId = promo.id;
+  } else if (body?.announcementId) {
+    if (!UUID_RE.test(body.announcementId)) return NextResponse.json({ error: 'Annonce invalide.' }, { status: 400 });
+    const { data: ann } = await db
+      .from('announcements')
+      .select('id, title, body, link')
+      .eq('id', body.announcementId)
+      .maybeSingle();
+    if (!ann) return NextResponse.json({ error: 'Annonce introuvable.' }, { status: 404 });
+    title = ann.title;
+    text = ann.body ?? '';
+    target = ann.link || '/';
+    table = 'announcements';
+    rowId = ann.id;
+  } else {
+    return NextResponse.json({ error: 'Rien à envoyer.' }, { status: 400 });
   }
 
-  const { data: promo } = await db
-    .from('promotions')
-    .select('id, title, message, link, image_url, property_id')
-    .eq('id', body.promoId)
-    .maybeSingle();
-  if (!promo) return NextResponse.json({ error: 'Promotion introuvable.' }, { status: 404 });
-
+  // Tous les abonnés (aucune limite d'envoi : vous décidez quand envoyer)
   const { data: subsData, error: subsError } = await db
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
-    .is('courier_id', null); // les livreurs ne reçoivent pas les promos
+    .select('id, endpoint, p256dh, auth');
   if (subsError) return NextResponse.json({ error: subsError.message }, { status: 500 });
   const subs = (subsData as Sub[] | null) ?? [];
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
 
-  // MODE TEST : pas de clés VAPID
   if (!publicKey || !privateKey) {
-    return NextResponse.json({ simulated: true, subscribers: subs.length, title: promo.title });
-  }
-
-  // 1 promo max par jour
-  const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
-  const { data: recent } = await db
-    .from('promotions')
-    .select('id')
-    .gte('last_pushed_at', since)
-    .limit(1);
-  if (recent && recent.length > 0) {
     return NextResponse.json(
-      { error: "Une notification a déjà été envoyée aujourd'hui. Réessayez demain pour ne pas spammer." },
-      { status: 429 }
+      { error: "La clé VAPID_PRIVATE_KEY manque dans Vercel : aucune notification n'a été envoyée." },
+      { status: 500 }
+    );
+  }
+  if (subs.length === 0) {
+    return NextResponse.json(
+      { error: "Aucun abonné pour l'instant : personne n'a activé les notifications." },
+      { status: 400 }
     );
   }
 
@@ -84,12 +112,11 @@ export async function POST(req: Request) {
     privateKey
   );
 
-  const cleanMessage = String(promo.message).replace(/\s*\[lien\]\.?/g, '').trim();
   const payload = JSON.stringify({
-    title: promo.title,
-    body: cleanMessage.length > 140 ? `${cleanMessage.slice(0, 137)}…` : cleanMessage,
-    url: promo.link || (promo.property_id ? `/property/${promo.property_id}` : '/'),
-    image: promo.image_url || undefined,
+    title,
+    body: text.length > 140 ? `${text.slice(0, 137)}…` : text,
+    url: target,
+    image,
   });
 
   let sent = 0;
@@ -114,9 +141,9 @@ export async function POST(req: Request) {
   );
 
   if (dead.length > 0) await db.from('push_subscriptions').delete().in('id', dead);
-  if (sent > 0) {
-    await db.from('promotions').update({ last_pushed_at: new Date().toISOString() }).eq('id', promo.id);
+  if (sent > 0 && table) {
+    await db.from(table).update({ last_pushed_at: new Date().toISOString() }).eq('id', rowId);
   }
 
-  return NextResponse.json({ simulated: false, sent, failed, subscribers: subs.length });
+  return NextResponse.json({ sent, failed, expired: dead.length, subscribers: subs.length });
 }
