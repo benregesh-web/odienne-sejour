@@ -2,6 +2,7 @@ import SiteShell from '@/components/SiteShell';
 import AppActions from '@/components/AppActions';
 import PropertyCard from '@/components/PropertyCard';
 import SearchForm from '@/components/SearchForm';
+import NewsTicker, { type NewsItem } from '@/components/NewsTicker';
 import { isPropertyType, REQUEST_TYPES } from '@/lib/categories';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { PUBLIC_PROPERTY_COLUMNS, type Property } from '@/lib/types';
@@ -69,6 +70,16 @@ export default async function HomePage({
     ? (((await supabase.rpc('active_discounts')).data as { property_id: string; percent: number }[] | null) ?? [])
     : [];
   const discounts = new Map<string, number>(discountRows.map((d) => [d.property_id, d.percent] as [string, number]));
+  const news: NewsItem[] = isSupabaseConfigured
+    ? (((
+        await supabase
+          .from('announcements')
+          .select('id, title, body, kind, emoji, link')
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false })
+          .limit(10)
+      ).data as unknown as NewsItem[] | null) ?? [])
+    : [];
   const hasSearch = Boolean(sp.type || sp.check_in || sp.check_out);
 
   return (
@@ -94,6 +105,9 @@ export default async function HomePage({
           />
         </div>
       </section>
+
+      {/* À la une : annonces qui défilent */}
+      <NewsTicker items={news} />
 
       {/* Installer l'appli + recevoir les promos (n'apparaît que si c'est possible) */}
       <AppActions />
