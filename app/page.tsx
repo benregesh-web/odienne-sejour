@@ -123,6 +123,17 @@ export default async function HomePage({
         </a>
       </section>
 
+      <section className="mx-auto max-w-5xl px-4 pt-3">
+        <a href="/services" className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-orange-200 active:bg-gray-50">
+          <span className="text-3xl">🛠️</span>
+          <span className="flex-1">
+            <b className="block">Nos services</b>
+            <span className="text-sm text-gray-600">Application, site web, publier votre annonce ou événement.</span>
+          </span>
+          <span className="font-bold text-brand-700">→</span>
+        </a>
+      </section>
+
       {/* Résultats */}
       <section className="mx-auto max-w-5xl px-4 pt-6">
         <h2 className="mb-4 text-xl font-bold">
