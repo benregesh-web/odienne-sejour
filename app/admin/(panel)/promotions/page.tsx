@@ -217,13 +217,11 @@ export default function PromotionsPage() {
 
       if (!res.ok) {
         setError(json.error ?? "L'envoi a échoué.");
-      } else if (json.simulated) {
-        setNotice(
-          `🧪 MODE TEST : ${json.subscribers ?? 0} abonné(s) recevraient « ${p.title} ». Rien n'a été envoyé : ajoutez les clés VAPID pour l'envoi réel.`
-        );
       } else {
         setNotice(
-          `🔔 Notification envoyée à ${json.sent ?? 0} abonné(s)${json.failed ? ` (${json.failed} échec(s))` : ''}.`
+          `🔔 Notification envoyée à ${json.sent ?? 0} abonné(s) sur ${json.subscribers ?? 0}${
+            json.failed ? ` — ${json.failed} n'ont pas pu la recevoir (téléphone éteint ou abonnement expiré)` : ''
+          }.`
         );
         await load();
       }
@@ -244,6 +242,11 @@ export default function PromotionsPage() {
             🔔 {subscribers} abonné{subscribers > 1 ? 's' : ''} aux notifications
           </p>
         </div>
+        {!draft && (
+          <a href="/admin/annonces" className={btn('green', 'sm')}>
+            📰 À la une
+          </a>
+        )}
         {!draft && (
           <button type="button" onClick={() => openForm()} className={btn('orange', 'sm')}>
             ➕ Nouvelle promo
