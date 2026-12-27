@@ -32,11 +32,18 @@ export default function DashboardPage() {
   const [unread, setUnread] = useState(0);
   const [activePromos, setActivePromos] = useState(0);
   const [pendingCouriers, setPendingCouriers] = useState(0);
+  const [visitsToday, setVisitsToday] = useState(0);
+  const [newRequests, setNewRequests] = useState(0);
 
   useEffect(() => {
     (async () => {
       const cr = await adminDb.from('couriers').select('id', { count: 'exact', head: true }).eq('status', 'en_attente');
       setPendingCouriers(cr.count ?? 0);
+      const vis = await adminDb.rpc('visits_per_day', { p_days: 1 });
+      const visRows = (vis.data as unknown as { visitors: number }[] | null) ?? [];
+      setVisitsToday(Number(visRows[0]?.visitors ?? 0));
+      const rq = await adminDb.from('service_requests').select('id', { count: 'exact', head: true }).eq('status', 'new');
+      setNewRequests(rq.count ?? 0);
       const [b, p, m, pr] = await Promise.all([
         adminDb.from('bookings').select('status, payment_status, total_price, paid_amount'),
         adminDb
@@ -110,6 +117,16 @@ export default function DashboardPage() {
           </p>
         </Link>
 
+        <Link href="/admin/visites" className={`${cardCls} block`}>
+          <p className="text-3xl font-extrabold text-brand-700">{visitsToday}</p>
+          <p className="text-sm font-semibold text-gray-600">👀 Visiteurs aujourd&apos;hui</p>
+        </Link>
+
+        <Link href="/admin/services" className={`${cardCls} block`}>
+          <p className={`text-3xl font-extrabold ${newRequests > 0 ? 'text-red-600' : 'text-brand-700'}`}>{newRequests}</p>
+          <p className="text-sm font-semibold text-gray-600">🛠️ Demandes de services</p>
+        </Link>
+
         <Link href="/admin/promotions" className={`${cardCls} block col-span-2`}>
           <p className="text-3xl font-extrabold text-brand-700">{activePromos}</p>
           <p className="text-sm font-semibold text-gray-600">Promotions actives</p>
@@ -165,6 +182,18 @@ export default function DashboardPage() {
         </Link>
         <Link href="/admin/courses" className={btn('light')}>
           📦 Courses
+        </Link>
+        <Link href="/admin/services" className={btn('light')}>
+          🛠️ Services
+        </Link>
+        <Link href="/admin/annonces" className={btn('light')}>
+          📰 À la une
+        </Link>
+        <Link href="/admin/visites" className={btn('light')}>
+          👀 Visiteurs
+        </Link>
+        <Link href="/installer/admin" className={btn('orange')}>
+          📲 Installer l&apos;admin
         </Link>
         <Link href="/admin/livreurs" className={`${btn('light')} relative`}>
           🛵 Livreurs
