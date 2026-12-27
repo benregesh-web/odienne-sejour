@@ -9,6 +9,8 @@ export type NewsItem = {
   kind: string;
   emoji: string | null;
   link: string | null;
+  media_url: string | null;
+  media_type: string | null;
 };
 
 const KINDS: Record<string, { label: string; cls: string; emoji: string }> = {
@@ -66,18 +68,32 @@ export default function NewsTicker({ items }: { items: NewsItem[] }) {
               key={n.id}
               type="button"
               onClick={() => {
-                if (n.link) window.location.href = n.link;
-                else if (n.body) setOpen(n);
+                if (n.body || n.media_url) setOpen(n);
+                else if (n.link) window.location.href = n.link;
               }}
-              className={`w-full shrink-0 snap-center bg-gradient-to-r ${k.cls} p-4 text-left text-white`}
+              style={
+                n.media_url && n.media_type === 'image'
+                  ? {
+                      backgroundImage: `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.65)), url(${n.media_url})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                    }
+                  : undefined
+              }
+              className={`w-full shrink-0 snap-center ${
+                n.media_url && n.media_type === 'image' ? '' : `bg-gradient-to-r ${k.cls}`
+              } p-4 text-left text-white`}
             >
               <span className="inline-block rounded-full bg-white/25 px-2 py-0.5 text-xs font-bold">
                 {n.emoji || k.emoji} {k.label}
               </span>
+              {n.media_type === 'video' && (
+                <span className="ml-2 inline-block rounded-full bg-white/25 px-2 py-0.5 text-xs font-bold">▶ Vidéo</span>
+              )}
               <b className="mt-2 block text-lg leading-tight">{n.title}</b>
               {n.body && <span className="mt-1 line-clamp-2 block text-sm text-white/90">{n.body}</span>}
               <span className="mt-2 block text-xs font-semibold text-white/80">
-                {n.link ? 'Voir →' : n.body ? 'Lire la suite →' : ''}
+                {n.media_type === 'video' ? 'Regarder →' : n.body || n.media_url ? 'Voir →' : n.link ? 'Voir →' : ''}
               </span>
             </button>
           );
@@ -106,7 +122,22 @@ export default function NewsTicker({ items }: { items: NewsItem[] }) {
             <b className="block text-xl">
               {open.emoji} {open.title}
             </b>
-            <p className="mt-3 whitespace-pre-line text-gray-700">{open.body}</p>
+            {open.media_url && open.media_type === 'video' && (
+              <video src={open.media_url} controls playsInline className="mt-3 w-full rounded-xl bg-black" />
+            )}
+            {open.media_url && open.media_type === 'image' && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={open.media_url} alt={open.title} className="mt-3 w-full rounded-xl" />
+            )}
+            {open.body && <p className="mt-3 whitespace-pre-line text-gray-700">{open.body}</p>}
+            {open.link && (
+              <a
+                href={open.link}
+                className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-accent-500 font-bold text-white"
+              >
+                Voir plus →
+              </a>
+            )}
             <button
               type="button"
               onClick={() => setOpen(null)}
