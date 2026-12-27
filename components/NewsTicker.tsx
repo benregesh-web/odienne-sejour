@@ -47,7 +47,7 @@ export default function NewsTicker({ items }: { items: NewsItem[] }) {
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 pt-4">
+    <section className="mx-auto w-full max-w-5xl min-w-0 px-4 pt-4">
       <div
         ref={ref}
         onScroll={onScroll}
@@ -59,7 +59,7 @@ export default function NewsTicker({ items }: { items: NewsItem[] }) {
             paused.current = false;
           }, 6000);
         }}
-        className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-0 min-w-full snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((n) => {
           const k = KINDS[n.kind] ?? KINDS.info;
