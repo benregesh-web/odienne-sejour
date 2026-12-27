@@ -15,7 +15,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 bg-brand-600 text-white shadow">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Link href="/" className="text-lg font-extrabold tracking-tight">

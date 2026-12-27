@@ -26,11 +26,11 @@ export default function SearchForm({ type = '', checkIn = '', checkOut = '', gue
   ];
 
   return (
-    <form action="/" method="get" className="space-y-4 rounded-2xl bg-white p-4 shadow-lg">
-      <fieldset>
+    <form action="/" method="get" className="min-w-0 space-y-4 rounded-2xl bg-white p-4 shadow-lg">
+      <fieldset className="min-w-0">
         <legend className="mb-2 text-sm font-semibold text-gray-700">Que cherchez-vous ?</legend>
         {/* Défilement horizontal : on glisse pour voir toutes les catégories */}
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-1 flex w-[calc(100%+0.5rem)] max-w-none gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {options.map((o) => (
             <label key={o.value} className="shrink-0 cursor-pointer">
               <input
